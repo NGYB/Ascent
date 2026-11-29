@@ -287,7 +287,10 @@ export default function FAQPage() {
         'email',
         'why no account',
         'confidentiality',
-        'anonymous'
+        'anonymous',
+        'zero knowledge',
+        'zero-knowledge',
+        'trace'
       ],
       fullAnswer: (
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
@@ -295,12 +298,12 @@ export default function FAQPage() {
             Career transitions—especially for currently employed professionals—are sensitive and require utmost confidentiality.
           </p>
           <p>
-            By adopting a <strong>zero-footprint, account-free architecture</strong>:
+            By adopting an <strong>account-free, browser-local architecture</strong>:
           </p>
           <ul className="list-disc pl-5 space-y-1 text-slate-600">
             <li>We do not collect your real name, email address, password, or employer details.</li>
             <li>There are no user accounts that could ever be compromised in a credential leak.</li>
-            <li>You can research, tailor, and prepare for new roles without leaving a trace on external servers.</li>
+            <li>Your documents are not stored on external servers &mdash; when you use an AI feature, readable CV text is transmitted to Gemini for processing, as described above.</li>
           </ul>
         </div>
       )
@@ -391,7 +394,7 @@ export default function FAQPage() {
       fullAnswer: (
         <div className="space-y-4 text-sm text-slate-600 leading-relaxed">
           <p>
-            Ascent was built as a passion project to help mid-career professionals navigate career transitions with confidence and zero privacy compromises. If Ascent has helped you in your journey, there are 2 wonderful ways you can support me:
+            Ascent was built as a passion project to help mid-career professionals navigate career transitions with confidence and privacy as a first principle. If Ascent has helped you in your journey, there are 2 wonderful ways you can support me:
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
