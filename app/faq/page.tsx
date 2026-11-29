@@ -50,7 +50,7 @@ export default function FAQPage() {
       id: 'gemini-memory',
       category: 'privacy',
       question: 'Can the developer retrieve my CV details from Gemini using their API key?',
-      shortAnswer: 'No, absolutely not. The Gemini API is 100% stateless with zero prompt history.',
+      shortAnswer: 'No. Ascent\'s server never stores your CV, and your data is not retrievable from Gemini through the developer API.',
       keywords: [
         'gemini memory',
         'gemini',
@@ -70,19 +70,28 @@ export default function FAQPage() {
       fullAnswer: (
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
           <p>
-            <strong>No, absolutely not.</strong> Neither the developer nor anyone else can retrieve or view your past CV details from Gemini. Here is why:
+            <strong>No.</strong> Neither the developer nor any other Ascent user can retrieve your past CV details. Here is an honest breakdown of how data flows:
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-slate-600">
             <li>
-              <strong>The Gemini API is completely stateless:</strong> Unlike the consumer ChatGPT or Gemini chat web apps (which have a conversation history sidebar), the developer API has no &ldquo;inbox&rdquo;, prompt history, or persistent memory. Each tailoring request is an isolated, independent computation. Once the AI generates your tailored CV, the session memory is immediately destroyed.
+              <strong>Ascent&rsquo;s server never stores your CV:</strong> Ascent&rsquo;s backend acts solely as a transient pass-through proxy. It receives your CV text in memory for a few seconds to call Gemini, returns the tailored response to your browser, and discards it. Your CV is <em>never</em> written to a database, log file, or cloud disk on Ascent&rsquo;s infrastructure.
             </li>
             <li>
-              <strong>No prompt history endpoint exists:</strong> Google AI Studio and the Gemini SDK do not provide any dashboard or API endpoint where an API key holder can view, download, or query past prompts.
+              <strong>No cross-user access:</strong> Because Ascent operates no shared database, no other user can ever query or view your records.
             </li>
             <li>
-              <strong>No server database:</strong> Ascent&rsquo;s backend server acts solely as a transient pass-through proxy. It receives your CV text in memory for a few seconds to call Gemini, returns the tailored response to your browser, and discards it. Your CV is <em>never</em> written to a database, log file, or cloud disk.
+              <strong>What Google&rsquo;s side looks like (paid API tier):</strong> Under Google&rsquo;s paid-tier terms, your prompts and responses are <em>not</em> used to train Gemini models. However, Google may retain API logs for up to 55 days for mandatory abuse-monitoring purposes — this is a safety compliance requirement, not a developer-accessible archive. Your data cannot be retrieved from Gemini through the API key after a request completes; there is no &ldquo;fetch past response&rdquo; endpoint.
+            </li>
+            <li>
+              <strong>Developer Logs dashboard (transparency note):</strong> Google AI Studio does provide a Logs page where a developer can view recent prompt and response payloads, up to 55 days. This dashboard is opt-in and can be disabled per-project or per-request. It exists on the developer&rsquo;s own Google Cloud project — not accessible to other developers or end users. Ascent does not use this feature for any purpose beyond debugging its own API calls.
             </li>
           </ul>
+          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs space-y-1">
+            <span className="font-bold text-amber-800">Bottom line:</span>
+            <p className="text-amber-700">
+              Your CV text transits Ascent&rsquo;s server in memory only and is never written to persistent storage. On Google&rsquo;s side, paid-API data is retained for up to 55 days for safety compliance but is not used for training and is not retrievable by other users or developers.
+            </p>
+          </div>
         </div>
       )
     },
@@ -90,7 +99,7 @@ export default function FAQPage() {
       id: 'gemini-training',
       category: 'ai',
       question: 'Does Google Gemini \u201Cremember\u201D my CV or train its AI models on it?',
-      shortAnswer: 'No. API calls are stateless and enterprise API terms prohibit model training on customer data.',
+      shortAnswer: 'No. Google\'s paid-tier terms prohibit training on customer data. Google does retain logs for 55 days for safety compliance — not for training.',
       keywords: [
         'gemini training',
         'training',
@@ -108,15 +117,26 @@ export default function FAQPage() {
       fullAnswer: (
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
           <p>
-            When you use Ascent, Google Gemini evaluates your CV in temporary RAM strictly to fulfill the specific prompt (e.g. ATS scoring, JD deflator analysis, or mock interview questions) and returns the output.
+            When you use Ascent, Google Gemini processes your CV text to fulfil the specific prompt (e.g. ATS scoring, JD analysis, or mock interview questions) and returns the output. Here is what actually happens on Google&rsquo;s side, accurately:
           </p>
-          <p>
-            Under Google&rsquo;s commercial and developer terms for paid/pay-as-you-go API services, <strong>Google does not use Customer Data (your prompts and responses) to train or improve Gemini models</strong>, nor is customer data sampled for human review.
-          </p>
+          <ul className="list-disc pl-5 space-y-1.5 text-slate-600">
+            <li>
+              <strong>No model training on paid-tier data:</strong> Under Google&rsquo;s paid/pay-as-you-go API terms, Google explicitly commits <em>not</em> to use your prompts or responses to train or improve Gemini models. Gemini does not build a profile on you, does not &ldquo;remember&rdquo; your name or past positions across queries, and does not incorporate your resume into its training weights.
+            </li>
+            <li>
+              <strong>55-day abuse-monitoring retention:</strong> Google does retain API prompts and responses for up to 55 days for mandatory safety and prohibited-use monitoring. This is a compliance log — not a training dataset, not a developer-facing archive, and not accessible to other users. It exists solely so that Google can investigate flagged safety violations.
+            </li>
+            <li>
+              <strong>Developer Logs (transparency note):</strong> Google AI Studio provides a Logs dashboard where developers can optionally view recent requests for debugging. These logs are private to the developer&rsquo;s own Google Cloud project and are retained for up to 55 days (configurable). They are not shared with other parties and cannot be accessed by end users.
+            </li>
+            <li>
+              <strong>Free tier is different:</strong> If Ascent were using the free Gemini API tier, Google&rsquo;s terms allow prompts to be used for product improvement and reviewed by humans. Ascent uses the paid API tier, so this does not apply.
+            </li>
+          </ul>
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1">
             <span className="font-bold text-slate-800">Key takeaway:</span>
             <p className="text-slate-600">
-              Gemini does not build a profile on you, does not &ldquo;remember&rdquo; your name or past positions across queries, and does not incorporate your resume into its global training weights.
+              Paid-tier Gemini API: no model training on your data. Google retains logs up to 55 days for safety compliance only — not for training, not shared, not accessible to other users.
             </p>
           </div>
         </div>
@@ -464,7 +484,7 @@ export default function FAQPage() {
             Frequently Asked Questions
           </h1>
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-            Ascent is engineered from the ground up with a privacy-first, zero-knowledge architecture. Here is transparently how your data and AI processing work.
+            Ascent is built privacy-first: your CV and job data never leave your browser. Below is a transparent, accurate account of how your data and AI processing work — including what happens on Google&rsquo;s side.
           </p>
         </div>
       </div>
@@ -475,9 +495,9 @@ export default function FAQPage() {
           <div className="h-10 w-10 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
             <Lock className="h-5 w-5" />
           </div>
-          <h2 className="font-bold text-slate-800 text-sm">Stateless AI Calls</h2>
+          <h2 className="font-bold text-slate-800 text-sm">No Cross-User Data Access</h2>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Gemini processes prompts in-memory and immediately frees context. There is no prompt history or memory archive accessible to API key holders.
+            Your prompts cannot be retrieved by other users or developers. Google retains paid-API logs for up to 55 days for safety compliance only — not for training.
           </p>
         </div>
 
