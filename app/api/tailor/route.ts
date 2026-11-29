@@ -106,6 +106,8 @@ Generate the tailored resume in clean markdown format, perform the ATS gap analy
       model: 'gemini-2.5-flash',
       contents: prompt,
       config: {
+        // Opt out of AI Studio request logging for this sensitive CV content.
+        store: false,
         thinkingConfig: { thinkingBudget: 0 },
         responseMimeType: 'application/json',
         responseSchema: {

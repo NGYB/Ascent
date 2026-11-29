@@ -97,6 +97,8 @@ CRITICAL FORMATTING INSTRUCTIONS FOR "suggestedAnswer":
       model: 'gemini-2.5-flash',
       contents: prompt,
       config: {
+        // Opt out of AI Studio request logging for this sensitive CV content.
+        store: false,
         thinkingConfig: { thinkingBudget: 0 },
         responseMimeType: 'application/json',
         responseSchema: {
