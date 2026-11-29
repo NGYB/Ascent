@@ -131,11 +131,14 @@ const renderBulletPoints = (items: string[] | string | undefined, defaultMsg: st
 const convertMarkdownToHtml = (markdown: string): string => {
   let html = markdown;
 
-  // Escape HTML tags to prevent cross-site scripting (but allow our own tags)
+  // Escape HTML special characters to prevent cross-site scripting. Quotes are
+  // included so generated attributes (e.g. href="...") cannot be broken out of.
   html = html
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
   // 1. Headers
   html = html.replace(/^# (.*?)$/gm, '<h1 style="font-size: 18pt; font-weight: bold; border-bottom: 2px solid #334155; padding-bottom: 5px; margin-top: 0px; margin-bottom: 8px; color: #1e293b; text-align: center; font-family: \'Georgia\', serif;">$1</h1>');
@@ -145,8 +148,15 @@ const convertMarkdownToHtml = (markdown: string): string => {
   // 2. Bold text
   html = html.replace(/\*\*(.*?)\*\*/g, '<strong style="font-weight: bold; color: #0f172a;">$1</strong>');
 
-  // 3. Links
-  html = html.replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" style="color: #2563eb; text-decoration: none; border-bottom: 1px dashed #2563eb;">$1</a>');
+  // 3. Links - allow-list safe schemes so javascript:/data: URLs are never
+  // emitted as anchors; unsafe ones fall back to plain text
+  html = html.replace(/\[(.*?)\]\((.*?)\)/g, (_match, label: string, rawUrl: string) => {
+    const url = rawUrl.trim();
+    if (/^(https?:\/\/|mailto:)/i.test(url)) {
+      return `<a href="${url}" style="color: #2563eb; text-decoration: none; border-bottom: 1px dashed #2563eb;">${label}</a>`;
+    }
+    return label;
+  });
 
   // 4. Bullet points - match list items first
   html = html.replace(/^[\-\*]\s+(.*?)$/gm, '<li style="margin-bottom: 4px; line-height: 1.4; color: #334155; page-break-inside: avoid; break-inside: avoid;">$1</li>');
