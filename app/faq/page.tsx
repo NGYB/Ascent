@@ -153,7 +153,14 @@ export default function FAQPage() {
         'offline',
         'browser',
         'database',
-        'server'
+        'server',
+        'xss',
+        'owasp',
+        'security',
+        'risk',
+        'backup',
+        'lost data',
+        'shared computer'
       ],
       fullAnswer: (
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
@@ -170,6 +177,23 @@ export default function FAQPage() {
           <p>
             These saved copies are specific to this browser. They will not appear in a private/incognito window or on another device. When you use an AI feature, the relevant text is sent to Gemini for processing as described above; Ascent does not store the resulting request content in its own application database.
           </p>
+          <p>
+            Because this data lives in your browser, some honest limitations apply:
+          </p>
+          <ul className="list-disc pl-5 space-y-1 text-slate-600">
+            <li>
+              <strong>Same-origin scripts can read it:</strong> any script Ascent runs &mdash; or that a theoretical cross-site scripting (XSS) flaw or compromised dependency could inject &mdash; could access this storage. This is a known trade-off of browser storage; the <a href="https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:text-indigo-500 underline decoration-dashed underline-offset-2">OWASP HTML5 Security Cheat Sheet</a> advises weighing it carefully for sensitive data.
+            </li>
+            <li>
+              <strong>Shared or public computers:</strong> anyone who can open your browser profile on the device can view its contents. Avoid shared machines for confidential searches, or wipe your data with the Data &amp; Storage Manager when finished.
+            </li>
+            <li>
+              <strong>Data persists by design:</strong> saved content stays after you close the browser &mdash; that is what lets you resume work later, but it also means it remains until deliberately deleted.
+            </li>
+            <li>
+              <strong>No server backup:</strong> clearing your browser&rsquo;s site data permanently deletes everything, and browsers may also purge long-unused storage. There is no cloud copy to restore from, so treat the Storage Manager as your only recovery point.
+            </li>
+          </ul>
         </div>
       )
     },
@@ -177,25 +201,30 @@ export default function FAQPage() {
       id: 'other-users',
       category: 'privacy',
       question: 'Can other users on Ascent see my CV or job applications?',
-      shortAnswer: 'No. Each user\u2019s browser storage is completely sandboxed and private.',
+      shortAnswer: 'No. Other Ascent users and remote servers cannot reach your data — but anyone with access to your device or browser profile can.',
       keywords: [
         'other users',
         'see my cv',
         'view my cv',
         'leak',
         'share',
+        'shared computer',
+        'shared device',
         'sandbox',
+        'same origin',
         'isolation',
         'privacy',
-        'cross user'
+        'cross user',
+        'physical access',
+        'xss'
       ],
       fullAnswer: (
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
           <p>
-            <strong>No.</strong> Because Ascent does not use a shared centralized database or cloud file storage for user resumes, there is no shared repository. 
+            <strong>No.</strong> Because Ascent does not use a shared centralized database or cloud file storage for user resumes, there is no shared repository that other users (or Ascent itself) could serve your records from.
           </p>
           <p>
-            Web browser security policies enforce a strict &ldquo;Same-Origin&rdquo; sandbox. The <code>localStorage</code> on your laptop or phone can only be accessed by your physical browser session. No other user can query or inspect your records.
+            Web browser security policies enforce a &ldquo;Same-Origin&rdquo; sandbox: other websites, other Ascent users, and remote servers cannot reach the <code>localStorage</code> on your laptop or phone. <strong>The exception is your own device:</strong> anyone who can open the same browser profile on your computer &mdash; for example on a shared, family, or workplace machine &mdash; can inspect or copy this storage. Use a personal device for confidential job hunting, or wipe your data with the Data &amp; Storage Manager when you finish.
           </p>
         </div>
       )
