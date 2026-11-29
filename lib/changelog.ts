@@ -26,12 +26,71 @@ export const STORAGE_KEY_LAST_VIEWED_CHANGELOG = 'ascent_last_viewed_changelog_v
 
 export const CHANGELOG_RELEASES: Release[] = [
   {
+    version: '0.2.4',
+    stage: 'BETA',
+    releaseDate: 'Nov 29, 2026',
+    title: 'AI One-Way Video Screener for Interview Prep',
+    summary: 'Directly addressing user feedback to add AI interview practice, this release introduces a full AI One-Way Video Screener simulator with timed prep and answer phases, live speech-to-text transcription, NLP-based STAR audit, webcam viewfinder, and a strategy tips playbook — all privacy-first with no video ever leaving your browser.',
+    isLatest: true,
+    items: [
+      {
+        id: 'ai-screener-mode',
+        title: 'AI One-Way Video Screener Mode',
+        description: 'A new "AI Screener" mode in Interview Prep simulates automated one-way video screening used in real hiring pipelines. Candidates record answers to timed questions with no live human interviewer, mirroring the format used by modern AI screening tools. The experience covers question presentation, webcam viewfinder, prep timer, answer recording, and instant AI-powered transcript feedback.',
+        source: 'feedback',
+        category: 'feature',
+        feedbackQuote: 'Interview Prep: add a module on handling AI interviews (mock practice, feedback, tips).',
+        userCredit: 'User Feedback',
+        tags: ['Interview Prep', 'AI Screener', 'Mock Practice']
+      },
+      {
+        id: 'screener-timers',
+        title: '30s Prep + 120s Hard-Cutoff Answer Timer',
+        description: 'Replicates real AI screener time pressure: a 30-second structured thinking phase (use this to outline Situation, Action, Result) followed by a 120-second hard answer cutoff that auto-submits the transcript — just like real tools do. The timer changes color as time runs low to build authentic pressure tolerance.',
+        source: 'roadmap',
+        category: 'feature',
+        tags: ['Interview Prep', 'AI Screener', 'Timer']
+      },
+      {
+        id: 'screener-camera-privacy',
+        title: 'Privacy-First Local Camera Viewfinder',
+        description: 'A live webcam mirror helps candidates practice on-camera presence and eye-line. The feed is rendered entirely in-browser: no video is recorded, stored to disk, or sent to any server or AI model. Gracefully degrades to text-only mode if camera permission is denied.',
+        source: 'roadmap',
+        category: 'feature',
+        tags: ['Interview Prep', 'Privacy', 'Webcam']
+      },
+      {
+        id: 'screener-speech-to-text',
+        title: 'Live Speech-to-Text Transcript via Web Speech API',
+        description: 'Answers are transcribed in real-time using the browser\'s Web Speech API. The live transcript is editable, so candidates can correct mishearings before submitting. A typed fallback is always available — important for Firefox users where speech recognition may be disabled by default.',
+        source: 'roadmap',
+        category: 'feature',
+        tags: ['Interview Prep', 'Speech Recognition', 'Accessibility']
+      },
+      {
+        id: 'screener-nlp-audit',
+        title: 'AI Screener Algorithm Pass Audit',
+        description: 'After submission, Gemini evaluates the transcript against the same signals real AI screening engines use: STAR signposting score, measurable metrics density, role keyword and competency frequency, and pacing/filler word rate. Returns a pass probability and prioritized coaching feedback — all based solely on transcript text.',
+        source: 'roadmap',
+        category: 'feature',
+        tags: ['Interview Prep', 'NLP', 'STAR', 'Feedback']
+      },
+      {
+        id: 'screener-tips-playbook',
+        title: 'AI Screener Strategy & Tips Playbook',
+        description: 'An expandable tips accordion inside the simulator teaches candidates how AI screeners actually score responses: STAR structure, metric inclusion, keyword density, and pacing. Helps candidates understand what the algorithm is looking for before they practice.',
+        source: 'roadmap',
+        category: 'feature',
+        tags: ['Interview Prep', 'Tips', 'Strategy']
+      }
+    ]
+  },
+  {
     version: '0.2.3',
     stage: 'BETA',
     releaseDate: 'Nov 28, 2026',
     title: 'Clinical CV Diagnosis & Baseline ATS Health Score',
     summary: 'Introducing a comprehensive "Doctor\'s Visit" CV diagnosis before targeting roles, deterministic baseline ATS scoring across 4 methodology pillars, and continuous score boost tracking in Tailoring.',
-    isLatest: true,
     items: [
       {
         id: 'cv-clinical-diagnosis',

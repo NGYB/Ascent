@@ -400,6 +400,68 @@ export default function AiScreenerSimulator({
         </div>
       </div>
 
+      {/* Transparency & Privacy Disclosure Panel */}
+      <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-3 text-xs text-slate-700">
+        <div className="flex items-center gap-2 pb-1 border-b border-blue-200/60">
+          <div className="h-5 w-5 rounded-full bg-blue-100 border border-blue-300 flex items-center justify-center shrink-0">
+            <span className="text-blue-600 font-black text-[10px]">i</span>
+          </div>
+          <span className="font-black text-slate-800 uppercase tracking-wide text-[11px]">How This Simulator Works — Transparency Notes</span>
+        </div>
+
+        <ul className="space-y-2.5">
+          {/* 1. Firefox warning */}
+          <li className="flex items-start gap-2.5">
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-500 mt-0.5 shrink-0" />
+            <div>
+              <span className="font-bold text-slate-800">Firefox users may encounter issues.</span>{' '}
+              Speech recognition (Web Speech API) is disabled by default in Firefox. Use Chrome or Edge for the best experience, or type your answer directly into the transcript box above.
+            </div>
+          </li>
+
+          {/* 2. No video saved */}
+          <li className="flex items-start gap-2.5">
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 mt-0.5 shrink-0" />
+            <div>
+              <span className="font-bold text-slate-800">No video is saved.</span>{' '}
+              Your camera feed is a live mirror rendered locally in your browser only. No video is recorded, stored to disk, or uploaded anywhere — not even temporarily.
+            </div>
+          </li>
+
+          {/* 3. No video sent to Gemini */}
+          <li className="flex items-start gap-2.5">
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 mt-0.5 shrink-0" />
+            <div>
+              <span className="font-bold text-slate-800">No video is sent to Gemini.</span>{' '}
+              Gemini only receives your spoken or typed transcript — not video frames, images, or audio streams. The &ldquo;Look directly into the camera lens&rdquo; tip is <em>candidate coaching for your practice</em>, not an automated computer vision audit.
+            </div>
+          </li>
+
+          {/* 4. What Gemini actually scores */}
+          <li className="flex items-start gap-2.5">
+            <Sparkles className="h-3.5 w-3.5 text-indigo-500 mt-0.5 shrink-0" />
+            <div>
+              <span className="font-bold text-slate-800">Gemini&apos;s evaluation rubric scores from the transcript only:</span>
+              <ul className="mt-1 ml-3 space-y-0.5 list-disc text-slate-600">
+                <li>STAR methodology (Situation, Action, Result signposting)</li>
+                <li>Measurable numbers and metrics in your answer</li>
+                <li>Role keyword and competency density</li>
+                <li>Pacing and filler words (derived from the text stream)</li>
+              </ul>
+            </div>
+          </li>
+
+          {/* 5. Limitation */}
+          <li className="flex items-start gap-2.5">
+            <AlertTriangle className="h-3.5 w-3.5 text-slate-400 mt-0.5 shrink-0" />
+            <div>
+              <span className="font-bold text-slate-800">What this app cannot judge:</span>{' '}
+              visual appearance, facial expressions, or eye movement. No automated scoring is applied to anything except the words in your transcript.
+            </div>
+          </li>
+        </ul>
+      </div>
+
       {/* Accordion: How AI Screeners Score Candidates */}
       <div className="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden transition-all">
         <button
