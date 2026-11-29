@@ -624,9 +624,6 @@ export default function InterviewPage() {
                           : 'border-slate-200 bg-white hover:border-slate-300'
                       }`}
                     >
-                      <span className="absolute top-2 right-2 px-1.5 py-0.2 bg-amber-400 text-slate-950 font-extrabold text-[9px] uppercase tracking-wider rounded">
-                        Asynchronous Video
-                      </span>
                       <div className="flex items-center gap-2">
                         <Bot className={`h-4 w-4 ${interviewMode === 'ai_screener' ? 'text-indigo-600' : 'text-slate-400'}`} />
                         <span className="font-bold text-xs text-slate-900">AI One-Way Video Screener</span>
