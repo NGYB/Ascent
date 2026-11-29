@@ -22,7 +22,7 @@ Interactive practice room generating customized behavioral and domain-specific q
 * **Option B (Custom Specs)**: Enter target job title, company, and paste the job description.
 * **Select Interview Mode**:
   * **Standard Mock Interview**: Untimed practice focusing on conversational STAR structuring.
-  * **AI One-Way Video Screener (HireVue style)**: Simulates asynchronous video screens with a 30s prep countdown, 120s timer cutoff, local camera/audio viewfinder, live speech-to-text transcript feed, and AI screener pass algorithm audit.
+  * **AI One-Way Video Screener**: Simulates asynchronous video screens with a 30s prep countdown, 120s timer cutoff, local camera/audio viewfinder, live speech-to-text transcript feed, and AI screener pass algorithm audit.
 * Click button labeled **"Generate & Start Mock Interview"** (icon: `Sparkles`).
 * `/api/interview/generate` produces exactly 5 role-specific questions with recruiter coaching hints.
 

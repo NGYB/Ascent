@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     const isAiScreener = interviewMode === 'ai_screener';
 
     const prompt = `
-You are an expert interviewer and career coach${isAiScreener ? ' specializing in asynchronous one-way AI screening algorithms (e.g. HireVue, Modern Hire, Willo)' : ''}.
+You are an expert interviewer and career coach${isAiScreener ? ' specializing in asynchronous one-way AI video screening algorithms' : ''}.
 Provide constructive feedback on the user's answer to the following interview question.
 
 Question:

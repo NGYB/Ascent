@@ -224,7 +224,7 @@ export default function AiScreenerSimulator({
                 AI One-Way Video Screener Mode
               </span>
               <span className="text-[10px] bg-indigo-900 text-indigo-200 px-1.5 py-0.2 rounded border border-indigo-700">
-                HireVue Simulation
+                Automated Screening
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
@@ -400,7 +400,7 @@ export default function AiScreenerSimulator({
         </div>
       </div>
 
-      {/* Accordion: How AI Screeners (HireVue) Score Candidates */}
+      {/* Accordion: How AI Screeners Score Candidates */}
       <div className="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden transition-all">
         <button
           type="button"
@@ -409,7 +409,7 @@ export default function AiScreenerSimulator({
         >
           <div className="flex items-center gap-2">
             <HelpCircle className="h-4 w-4 text-indigo-500" />
-            <span>How One-Way AI Screeners Score You (HireVue Playbook & Tips)</span>
+            <span>How One-Way AI Screeners Score You (Strategy & Tips)</span>
           </div>
           {showTips ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </button>

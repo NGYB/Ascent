@@ -1,4 +1,4 @@
-// Types and helpers for AI One-Way Video Screener Mode (e.g. HireVue / Modern Hire)
+// Types and helpers for AI One-Way Video Screener Mode (Asynchronous Screening)
 
 export type InterviewMode = 'standard' | 'ai_screener';
 

@@ -625,7 +625,7 @@ export default function InterviewPage() {
                       }`}
                     >
                       <span className="absolute top-2 right-2 px-1.5 py-0.2 bg-amber-400 text-slate-950 font-extrabold text-[9px] uppercase tracking-wider rounded">
-                        HireVue Style
+                        Asynchronous Video
                       </span>
                       <div className="flex items-center gap-2">
                         <Bot className={`h-4 w-4 ${interviewMode === 'ai_screener' ? 'text-indigo-600' : 'text-slate-400'}`} />
@@ -962,7 +962,7 @@ export default function InterviewPage() {
                         <div className="flex items-center gap-2">
                           <Bot className="h-4 w-4 text-indigo-600" />
                           <span className="text-xs font-bold text-indigo-950 uppercase tracking-wider">
-                            AI Screener (HireVue) Algorithm Audit
+                            AI One-Way Screener Algorithm Audit
                           </span>
                         </div>
                         {feedbacks[questions[currentIndex].id].aiScreenerAudit?.passProbability && (
@@ -1093,7 +1093,7 @@ export default function InterviewPage() {
                 </div>
               </div>
             ) : interviewMode === 'ai_screener' ? (
-              /* Asynchronous AI Screener Mode Simulator (HireVue style) */
+              /* Asynchronous AI Screener Mode Simulator */
               <AiScreenerSimulator
                 questionText={questions[currentIndex].text}
                 questionIndex={currentIndex}
