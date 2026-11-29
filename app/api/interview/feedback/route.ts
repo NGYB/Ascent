@@ -5,7 +5,7 @@ export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
-    const { question, userAnswer, jobDescription, tailoredResumeText } = await req.json();
+    const { question, userAnswer, jobDescription, tailoredResumeText, interviewMode, screenerMetrics } = await req.json();
 
     if (!question || !userAnswer) {
       return NextResponse.json(
@@ -24,14 +24,16 @@ export async function POST(req: NextRequest) {
 
     const ai = new GoogleGenAI({ apiKey });
 
+    const isAiScreener = interviewMode === 'ai_screener';
+
     const prompt = `
-You are an expert interviewer and career coach.
+You are an expert interviewer and career coach${isAiScreener ? ' specializing in asynchronous one-way AI screening algorithms (e.g. HireVue, Modern Hire, Willo)' : ''}.
 Provide constructive feedback on the user's answer to the following interview question.
 
 Question:
 "${question}"
 
-User's Answer:
+User's Answer (Transcript / Typed):
 "${userAnswer}"
 
 Job Context (if provided):
@@ -43,6 +45,20 @@ Candidate Resume context (if provided):
 """
 ${tailoredResumeText || 'N/A'}
 """
+${isAiScreener ? `
+Special Asynchronous AI Screener Context:
+The candidate took this in an automated one-way video screen with strict time limits (30s prep, 120s answer).
+Audio/Text telemetry:
+- Word count: ${screenerMetrics?.wordCount || 'N/A'}
+- Approximate WPM: ${screenerMetrics?.wordsPerMinute || 'N/A'} (Optimal is 120-155 WPM)
+- Pacing verdict: ${screenerMetrics?.pacingVerdict || 'N/A'}
+- Filler words identified: ${screenerMetrics?.fillerWordsCount || 0} (${(screenerMetrics?.fillerWordsFound || []).join(', ') || 'none'})
+
+Evaluate how well this answer would pass an automated NLP/AI screener before reaching a human recruiter:
+1. Did they explicitly use the STAR framework and signpost their transitions ("The challenge was...", "My action was...", "The result was...")?
+2. Did they include concrete metrics, business outcomes, and key role competencies?
+3. Assess the probability of passing the automated screen: "high", "moderate", or "needs_work".
+` : ''}
 
 Evaluate the answer. Score it out of 100.
 Identify exactly what they did well (strengths) and specific areas of improvement (e.g. using the STAR method, adding metrics, clarifying scope).
@@ -95,11 +111,21 @@ CRITICAL FORMATTING INSTRUCTIONS FOR "suggestedAnswer":
             improvements: {
               type: Type.ARRAY,
               items: { type: Type.STRING },
-              description: 'Specific advice for improving their answer (e.g. using STAR, adding metrics).'
+              description: 'Specific advice for improving their answer (e.g. using STAR, adding metrics, AI screener tips).'
             },
             suggestedAnswer: {
               type: Type.STRING,
-              description: 'An exemplar rewritten answer formatted in clean Markdown with distinct section headers (e.g. ### Situation & Context, ### Action Taken, ### Measurable Result & Impact) and separate paragraphs separated by double line breaks.'
+              description: 'An exemplar rewritten answer formatted in clean Markdown with distinct section headers and separate paragraphs.'
+            },
+            aiScreenerAudit: {
+              type: Type.OBJECT,
+              properties: {
+                passProbability: { type: Type.STRING, enum: ['high', 'moderate', 'needs_work'] },
+                starSignpostingScore: { type: Type.INTEGER, description: 'Score 0-100 on explicit STAR structuring.' },
+                keywordCompetencyScore: { type: Type.INTEGER, description: 'Score 0-100 on role keyword density.' },
+                screenerAdvice: { type: Type.STRING, description: 'Actionable 1-2 sentence advice specifically for passing one-way AI video filters.' }
+              },
+              description: 'Optional screener audit metrics when evaluating in AI screener mode.'
             }
           },
           required: ['score', 'strengths', 'improvements', 'suggestedAnswer']

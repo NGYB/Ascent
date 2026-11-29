@@ -22,8 +22,12 @@ import {
   Trash2,
   History,
   Eye,
-  HardDrive
+  HardDrive,
+  Bot,
+  Video
 } from 'lucide-react';
+import AiScreenerSimulator from '@/components/AiScreenerSimulator';
+import { InterviewMode } from '@/lib/ai-interview';
 
 interface TailoredResumeItem {
   id: string;
@@ -47,6 +51,12 @@ interface Feedback {
   strengths: string[];
   improvements: string[];
   suggestedAnswer: string;
+  aiScreenerAudit?: {
+    passProbability?: 'high' | 'moderate' | 'needs_work';
+    starSignpostingScore?: number;
+    keywordCompetencyScore?: number;
+    screenerAdvice?: string;
+  };
 }
 
 interface InterviewSession {
@@ -55,6 +65,7 @@ interface InterviewSession {
   jobTitle: string;
   company: string;
   jobDescription: string;
+  interviewMode?: InterviewMode;
   questions: Question[];
   currentIndex: number;
   feedbacks: Record<string, Feedback>;
@@ -80,6 +91,7 @@ export default function InterviewPage() {
   const [tailoredList, setTailoredList] = useState<TailoredResumeItem[]>([]);
   const [selectedResumeId, setSelectedResumeId] = useState('');
   const [jobDescription, setJobDescription] = useState('');
+  const [interviewMode, setInterviewMode] = useState<InterviewMode>('standard');
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -165,6 +177,7 @@ export default function InterviewPage() {
         userAnswers: updatedFields.userAnswers || userAnswers,
         started: updatedFields.started !== undefined ? updatedFields.started : started,
         isDone: updatedFields.isDone !== undefined ? updatedFields.isDone : isDone,
+        interviewMode: updatedFields.interviewMode !== undefined ? updatedFields.interviewMode : (savedSession?.interviewMode || interviewMode),
         updatedAt: new Date().toISOString(),
         ...updatedFields
       };
@@ -226,6 +239,7 @@ export default function InterviewPage() {
         jobTitle: selected?.jobTitle || 'Target Role',
         company: selected?.company || 'Not Provided',
         jobDescription: targetJobDesc,
+        interviewMode,
         questions: newQuestions,
         currentIndex: 0,
         feedbacks: {},
@@ -251,6 +265,9 @@ export default function InterviewPage() {
     setUserAnswers(session.userAnswers || {});
     setSelectedResumeId(session.selectedResumeId || '');
     setJobDescription(session.jobDescription || '');
+    if (session.interviewMode) {
+      setInterviewMode(session.interviewMode);
+    }
     setStarted(true);
     setIsDone(session.isDone || false);
 
@@ -307,8 +324,9 @@ export default function InterviewPage() {
     });
   };
 
-  const handleSubmitAnswer = async () => {
-    if (!userAnswer.trim()) return;
+  const handleSubmitAnswer = async (customAnswer?: string, screenerMetrics?: any) => {
+    const textToSubmit = customAnswer !== undefined ? customAnswer : userAnswer;
+    if (!textToSubmit.trim()) return;
 
     setSubmittingAnswer(true);
     setError('');
@@ -324,9 +342,11 @@ export default function InterviewPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           question: question.text, 
-          userAnswer, 
+          userAnswer: textToSubmit, 
           jobDescription: targetJobDesc,
-          tailoredResumeText: resumeText
+          tailoredResumeText: resumeText,
+          interviewMode,
+          screenerMetrics
         }),
       });
 
@@ -343,11 +363,12 @@ export default function InterviewPage() {
       };
       const updatedAnswers = {
         ...userAnswers,
-        [question.id]: userAnswer
+        [question.id]: textToSubmit
       };
 
       setFeedbacks(updatedFeedbacks);
       setUserAnswers(updatedAnswers);
+      setUserAnswer(textToSubmit);
 
       saveSessionState({
         feedbacks: updatedFeedbacks,
@@ -568,6 +589,53 @@ export default function InterviewPage() {
                       );
                     })}
                   </select>
+                </div>
+
+                {/* Interview Format / Mode Selector */}
+                <div className="space-y-2 pt-2">
+                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
+                    Interview Format & Evaluation Mode
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setInterviewMode('standard')}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        interviewMode === 'standard'
+                          ? 'border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-500/20 shadow-xs'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <MessageSquare className={`h-4 w-4 ${interviewMode === 'standard' ? 'text-indigo-600' : 'text-slate-400'}`} />
+                        <span className="font-bold text-xs text-slate-900">Standard Mock Interview</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                        Flexible untimed practice. Focus on conversational STAR structuring, metrics, and coach feedback.
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setInterviewMode('ai_screener')}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden ${
+                        interviewMode === 'ai_screener'
+                          ? 'border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-500/20 shadow-xs'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      <span className="absolute top-2 right-2 px-1.5 py-0.2 bg-amber-400 text-slate-950 font-extrabold text-[9px] uppercase tracking-wider rounded">
+                        HireVue Style
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <Bot className={`h-4 w-4 ${interviewMode === 'ai_screener' ? 'text-indigo-600' : 'text-slate-400'}`} />
+                        <span className="font-bold text-xs text-slate-900">AI One-Way Video Screener</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                        Simulates automated one-way video screens: 30s prep, 120s timer cutoff, webcam eyeline, and NLP pass audit.
+                      </p>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-1 bg-slate-50 p-4 rounded-xl border border-slate-200">
@@ -887,6 +955,52 @@ export default function InterviewPage() {
                     </div>
                   )}
 
+                  {/* Optional AI Screener Audit Card */}
+                  {feedbacks[questions[currentIndex].id].aiScreenerAudit && (
+                    <div className="p-4 bg-indigo-50/70 rounded-xl border border-indigo-200/90 space-y-3">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <div className="flex items-center gap-2">
+                          <Bot className="h-4 w-4 text-indigo-600" />
+                          <span className="text-xs font-bold text-indigo-950 uppercase tracking-wider">
+                            AI Screener (HireVue) Algorithm Audit
+                          </span>
+                        </div>
+                        {feedbacks[questions[currentIndex].id].aiScreenerAudit?.passProbability && (
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
+                            feedbacks[questions[currentIndex].id].aiScreenerAudit?.passProbability === 'high'
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                              : feedbacks[questions[currentIndex].id].aiScreenerAudit?.passProbability === 'moderate'
+                              ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                              : 'bg-rose-100 text-rose-800 border border-rose-300'
+                          }`}>
+                            Pass Probability: {feedbacks[questions[currentIndex].id].aiScreenerAudit?.passProbability?.toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+
+                      {feedbacks[questions[currentIndex].id].aiScreenerAudit?.screenerAdvice && (
+                        <p className="text-xs text-indigo-900 leading-relaxed italic bg-white/80 p-3 rounded-lg border border-indigo-100">
+                          &ldquo;{feedbacks[questions[currentIndex].id].aiScreenerAudit?.screenerAdvice}&rdquo;
+                        </p>
+                      )}
+
+                      <div className="grid grid-cols-2 gap-2 text-center text-xs">
+                        <div className="p-2 bg-white rounded-lg border border-indigo-100">
+                          <span className="text-[10px] text-slate-500 font-medium block">STAR Signposting</span>
+                          <span className="font-bold text-slate-800">
+                            {feedbacks[questions[currentIndex].id].aiScreenerAudit?.starSignpostingScore ?? 80}%
+                          </span>
+                        </div>
+                        <div className="p-2 bg-white rounded-lg border border-indigo-100">
+                          <span className="text-[10px] text-slate-500 font-medium block">Keyword Match</span>
+                          <span className="font-bold text-slate-800">
+                            {feedbacks[questions[currentIndex].id].aiScreenerAudit?.keywordCompetencyScore ?? 85}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
                     <div className="space-y-2">
                       <span className="text-xs font-bold text-blue-900 uppercase tracking-widest flex items-center gap-1.5">
@@ -978,8 +1092,21 @@ export default function InterviewPage() {
                   </button>
                 </div>
               </div>
+            ) : interviewMode === 'ai_screener' ? (
+              /* Asynchronous AI Screener Mode Simulator (HireVue style) */
+              <AiScreenerSimulator
+                questionText={questions[currentIndex].text}
+                questionIndex={currentIndex}
+                totalQuestions={questions.length}
+                category={questions[currentIndex].category}
+                submitting={submittingAnswer}
+                disabled={submittingAnswer}
+                onFinishAnswer={(answerTranscript, metrics) => {
+                  handleSubmitAnswer(answerTranscript, metrics);
+                }}
+              />
             ) : (
-              /* Typing Answer Screen */
+              /* Standard Typing Answer Screen */
               <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
@@ -1025,7 +1152,7 @@ export default function InterviewPage() {
 
                   <button
                     type="button"
-                    onClick={handleSubmitAnswer}
+                    onClick={() => handleSubmitAnswer()}
                     disabled={!userAnswer.trim() || submittingAnswer}
                     className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-lg transition-colors cursor-pointer shadow-xs"
                   >
