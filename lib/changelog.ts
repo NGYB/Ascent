@@ -26,12 +26,51 @@ export const STORAGE_KEY_LAST_VIEWED_CHANGELOG = 'ascent_last_viewed_changelog_v
 
 export const CHANGELOG_RELEASES: Release[] = [
   {
+    version: '0.2.5',
+    stage: 'BETA',
+    releaseDate: 'Nov 29, 2026',
+    title: 'Privacy Transparency & Security Hardening',
+    summary: 'Shipped directly from user feedback: the Privacy FAQ now candidly documents browser-storage trade-offs, overclaiming "zero" terminology was replaced with accurate wording, and the PDF export pipeline was hardened against cross-site scripting.',
+    isLatest: true,
+    items: [
+      {
+        id: 'privacy-faq-storage-limitations',
+        title: 'Transparent Privacy FAQ: Browser Storage Trade-Offs',
+        description: 'The FAQ now documents the honest limitations of localStorage: same-origin scripts (including a theoretical XSS flaw) can read saved data, shared computers can access your browser profile, data persists by design, and clearing browser data means there is no server backup. Includes a reference to the OWASP HTML5 Security Cheat Sheet.',
+        source: 'feedback',
+        category: 'fix',
+        feedbackQuote: 'OWASP specifically advises against storing sensitive information in local storage without appropriate consideration of these risks.',
+        userCredit: 'User Feedback',
+        tags: ['Privacy', 'FAQ', 'Security']
+      },
+      {
+        id: 'pdf-export-xss-hardening',
+        title: 'Hardened PDF Export Against XSS',
+        description: 'The tailored-CV print/export pipeline now escapes quotes to prevent HTML attribute breakout and allow-lists link schemes (http/https/mailto), so javascript: or data: URLs can never be emitted as clickable anchors.',
+        source: 'feedback',
+        category: 'fix',
+        feedbackQuote: 'If a cross-site scripting (XSS) vulnerability or compromised same-origin script exists, locally stored information could potentially be exposed.',
+        userCredit: 'User Feedback',
+        tags: ['Security', 'PDF Export']
+      },
+      {
+        id: 'privacy-terminology-accuracy',
+        title: 'Accurate Privacy Terminology',
+        description: 'Replaced overclaiming "zero-footprint" and "no trace on external servers" phrasing with precise language: an account-free, browser-local architecture where readable CV text is transmitted to Gemini for AI processing.',
+        source: 'feedback',
+        category: 'fix',
+        feedbackQuote: 'Zero-knowledge architecture is an inaccurate description.',
+        userCredit: 'User Feedback',
+        tags: ['Privacy', 'Terminology']
+      }
+    ]
+  },
+  {
     version: '0.2.4',
     stage: 'BETA',
     releaseDate: 'Nov 29, 2026',
     title: 'AI One-Way Video Screener for Interview Prep',
     summary: 'Directly addressing user feedback to add AI interview practice, this release introduces a full AI One-Way Video Screener simulator with timed prep and answer phases, live speech-to-text transcription, NLP-based STAR audit, webcam viewfinder, and a strategy tips playbook — all privacy-first with no video ever leaving your browser.',
-    isLatest: true,
     items: [
       {
         id: 'ai-screener-mode',
