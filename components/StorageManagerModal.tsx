@@ -86,6 +86,8 @@ export default function StorageManagerModal({ isOpen, onClose, onStorageCleared 
         'ascent_radar_last_role',
         'ascent_radar_last_location',
         'ascent_radar_last_remote',
+        'ascent_radar_experience_levels',
+        'ascent_radar_employment_types',
         'ascent_radar_cached_jobs'
       ];
       const radarSize = radarKeys.reduce((acc, k) => acc + getBytes(k), 0);
@@ -175,6 +177,8 @@ export default function StorageManagerModal({ isOpen, onClose, onStorageCleared 
           sessionStorage.removeItem('ascent_radar_cached_role');
           sessionStorage.removeItem('ascent_radar_cached_location');
           sessionStorage.removeItem('ascent_radar_cached_remote');
+          sessionStorage.removeItem('ascent_radar_experience_levels');
+          sessionStorage.removeItem('ascent_radar_employment_types');
         } catch {}
       }
       calculateStorage();
@@ -202,6 +206,8 @@ export default function StorageManagerModal({ isOpen, onClose, onStorageCleared 
         'ascent_radar_last_role',
         'ascent_radar_last_location',
         'ascent_radar_last_remote',
+        'ascent_radar_experience_levels',
+        'ascent_radar_employment_types',
         'ascent_radar_cached_jobs'
       ];
       allKeys.forEach(k => localStorage.removeItem(k));
@@ -210,6 +216,8 @@ export default function StorageManagerModal({ isOpen, onClose, onStorageCleared 
         sessionStorage.removeItem('ascent_radar_cached_role');
         sessionStorage.removeItem('ascent_radar_cached_location');
         sessionStorage.removeItem('ascent_radar_cached_remote');
+        sessionStorage.removeItem('ascent_radar_experience_levels');
+        sessionStorage.removeItem('ascent_radar_employment_types');
       } catch {}
       calculateStorage();
       setSuccessNotice('All Ascent local storage has been wiped.');

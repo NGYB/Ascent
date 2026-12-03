@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { isBlockedJob } from '@/lib/job-blocklist';
 import { extractJobKeyPoints } from '@/lib/job-summary';
+import {
+  classifyJob,
+  matchesJobFilters,
+  type ExperienceLevel,
+  type EmploymentType,
+} from '@/lib/job-filters';
 
 export const maxDuration = 60;
 
@@ -54,7 +60,17 @@ function inferLocale(loc: string): { gl: string; hl: string } {
 
 export async function POST(req: NextRequest) {
   try {
-    const { query, location, remoteOnly, resumeText } = await req.json();
+    const {
+      query,
+      location,
+      remoteOnly,
+      resumeText,
+      experienceLevels = [],
+      employmentTypes = [],
+    } = await req.json();
+
+    const activeExpFilters: ExperienceLevel[] = Array.isArray(experienceLevels) ? experienceLevels : [];
+    const activeEmpFilters: EmploymentType[] = Array.isArray(employmentTypes) ? employmentTypes : [];
 
     const searchQuery = (query || 'Product Manager').trim();
     const searchLocation = (location || '').trim();
@@ -194,6 +210,26 @@ export async function POST(req: NextRequest) {
         message = 'Could not connect to SerpAPI. Showing sample radar results.';
         jobs = getDemoJobs(searchQuery, searchLocation);
       }
+    }
+
+    // Classify experience levels & employment type deterministically for all fetched jobs
+    jobs = jobs.map(j => ({
+      ...j,
+      ...classifyJob(j),
+    }));
+
+    // Prioritize jobs matching user's active filters so Gemini fit scoring focuses on relevant roles first
+    if (activeExpFilters.length > 0 || activeEmpFilters.length > 0) {
+      const matching: any[] = [];
+      const nonMatching: any[] = [];
+      for (const j of jobs) {
+        if (matchesJobFilters(j, activeExpFilters, activeEmpFilters)) {
+          matching.push(j);
+        } else {
+          nonMatching.push(j);
+        }
+      }
+      jobs = [...matching, ...nonMatching];
     }
 
     // If resumeText is provided and GEMINI_API_KEY is configured, compute fit match scores
@@ -424,6 +460,38 @@ function getDemoJobs(query: string, location: string) {
       matchScore: 74,
       matchRationale: 'Solid transferable background in organizational change and governance.',
       topMatches: ['Digital Transformation', 'Risk & Compliance', 'Change Management']
+    },
+    {
+      id: 'demo-5',
+      title: query ? `VP / Head of ${query}` : 'Vice President, Product & AI Strategy',
+      company: 'DBS Bank',
+      location: loc,
+      via: 'via LinkedIn',
+      description: 'Executive leadership role shaping enterprise AI product strategy across consumer and institutional banking. Partner with C-suite stakeholders, manage multi-disciplinary product directors, and oversee P&L impact. Requirements: 12+ years of product leadership experience and executive stakeholder management.',
+      postedAt: '2 days ago',
+      scheduleType: 'Full-time',
+      salary: '$18,000 - $26,000 / month',
+      applyLink: 'https://www.dbs.com/careers',
+      thumbnail: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=100&h=100&fit=crop',
+      matchScore: 76,
+      matchRationale: 'Strong strategic leadership alignment with your cross-functional transformation background.',
+      topMatches: ['Executive Strategy', 'P&L Ownership', 'Enterprise AI']
+    },
+    {
+      id: 'demo-6',
+      title: query ? `Associate ${query}` : 'Associate Product Manager (Entry-level)',
+      company: 'Carousell Group',
+      location: loc,
+      via: 'via MyCareersFuture',
+      description: 'Join our marketplace product team as an Associate Product Manager. Work alongside senior PMs and engineers to ship user-facing experiments, run A/B tests, and analyze funnel conversion metrics. Requirements: 1-2 years of product or analytical experience, strong structured problem-solving.',
+      postedAt: '5 days ago',
+      scheduleType: 'Full-time',
+      salary: '$5,000 - $7,200 / month',
+      applyLink: 'https://careers.carousell.com',
+      thumbnail: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=100&h=100&fit=crop',
+      matchScore: 68,
+      matchRationale: 'Foundational product execution role matching your analytical and user-research experience.',
+      topMatches: ['A/B Testing', 'Product Analytics', 'User Research']
     }
   ];
 }

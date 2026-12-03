@@ -26,12 +26,31 @@ export const STORAGE_KEY_LAST_VIEWED_CHANGELOG = 'ascent_last_viewed_changelog_v
 
 export const CHANGELOG_RELEASES: Release[] = [
   {
+    version: '0.2.7',
+    stage: 'BETA',
+    releaseDate: 'Dec 3, 2026',
+    title: 'Experience Level & Employment Type Filters on Smart Job Radar',
+    summary: 'Inspired directly by user feedback requesting LinkedIn-style filtering to exclude internships and contract roles, Smart Job Radar now supports multi-select Experience Level and Employment Type filters with accurate role classification.',
+    isLatest: true,
+    items: [
+      {
+        id: 'radar-experience-employment-filters',
+        title: 'LinkedIn-Style Experience Level & Employment Type Filters',
+        description: 'Added multi-select Experience Level pills (Entry-level, Senior, Manager, Director, Executive) and Employment Type pills (Full-time, Part-time, Contract, Internship) on Smart Job Radar. Internships and contract postings are accurately detected from titles, descriptions, and schedules so filtering for Full-time or Senior+ roles cleanly hides intern and contract listings.',
+        source: 'feedback',
+        category: 'feature',
+        feedbackQuote: 'Experience level and Employment type filters. These are the filters I use most on LinkedIn: Entry-level, Senior, Manager, Director, Executive. When I searched “AI product”, I got intern roles, and I’d also filter out contract jobs.',
+        userCredit: 'User Feedback',
+        tags: ['Smart Job Radar', 'Filters', 'UX']
+      }
+    ]
+  },
+  {
     version: '0.2.6',
     stage: 'BETA',
     releaseDate: 'Dec 3, 2026',
     title: 'Concise Key Points on Smart Job Radar',
     summary: 'Responding to user feedback about multi-screen job descriptions on Smart Job Radar, job cards now distill postings into concise, scannable key points with a direct link to the original posting for full details — while still sending the complete job description to CV Tailoring.',
-    isLatest: true,
     items: [
       {
         id: 'radar-concise-key-points',
