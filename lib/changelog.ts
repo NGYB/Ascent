@@ -26,12 +26,31 @@ export const STORAGE_KEY_LAST_VIEWED_CHANGELOG = 'ascent_last_viewed_changelog_v
 
 export const CHANGELOG_RELEASES: Release[] = [
   {
+    version: '0.2.6',
+    stage: 'BETA',
+    releaseDate: 'Dec 3, 2026',
+    title: 'Concise Key Points on Smart Job Radar',
+    summary: 'Responding to user feedback about multi-screen job descriptions on Smart Job Radar, job cards now distill postings into concise, scannable key points with a direct link to the original posting for full details — while still sending the complete job description to CV Tailoring.',
+    isLatest: true,
+    items: [
+      {
+        id: 'radar-concise-key-points',
+        title: 'Scannable Key Points Instead of Multi-Screen Job Descriptions',
+        description: 'Smart Job Radar cards now display up to 4 concise bullet points highlighting core role responsibilities and requirements instead of expanding lengthy multi-screen walls of text. Includes a direct link to view the original job posting for full details, while keeping the full job description intact behind the scenes when tailoring your CV.',
+        source: 'feedback',
+        category: 'improvement',
+        feedbackQuote: 'Shorter job descriptions. Some are longer than one screen. Maybe show the key points, and link to the original post for details.',
+        userCredit: 'User Feedback',
+        tags: ['Smart Job Radar', 'UX', 'Readability']
+      }
+    ]
+  },
+  {
     version: '0.2.5',
     stage: 'BETA',
     releaseDate: 'Nov 29, 2026',
     title: 'Privacy Transparency & Security Hardening',
     summary: 'Shipped directly from user feedback: the Privacy FAQ now candidly documents browser-storage trade-offs, overclaiming "zero" terminology was replaced with accurate wording, and the PDF export pipeline was hardened against cross-site scripting.',
-    isLatest: true,
     items: [
       {
         id: 'privacy-faq-storage-limitations',

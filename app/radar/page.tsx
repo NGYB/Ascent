@@ -11,8 +11,6 @@ import {
   ExternalLink, 
   Sparkles, 
   Check, 
-  ChevronDown, 
-  ChevronUp, 
   Info, 
   Zap, 
   DollarSign,
@@ -23,6 +21,7 @@ import {
   Upload
 } from 'lucide-react';
 import { isBlockedJob } from '@/lib/job-blocklist';
+import { extractJobKeyPoints } from '@/lib/job-summary';
 import QuickUploadModal from '@/components/QuickUploadModal';
 
 interface RadarJob {
@@ -32,6 +31,7 @@ interface RadarJob {
   location: string;
   via: string;
   description: string;
+  keyPoints?: string[];
   postedAt?: string;
   scheduleType?: string;
   salary?: string;
@@ -72,7 +72,6 @@ export default function RadarPage() {
   const [hasApiKey, setHasApiKey] = useState(true);
   const [demoMessage, setDemoMessage] = useState('');
   const [portalsSurveyed, setPortalsSurveyed] = useState<string[]>([]);
-  const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
   const [savedJobIds, setSavedJobIds] = useState<Set<string>>(new Set());
   const [hasMasterResume, setHasMasterResume] = useState(false);
   const [resumeText, setResumeText] = useState('');
@@ -777,7 +776,10 @@ export default function RadarPage() {
           </div>
         ) : (
           jobs.filter((j) => !isBlockedJob(j)).map((job) => {
-            const isExpanded = expandedJobId === job.id;
+            const keyPoints = job.keyPoints && job.keyPoints.length > 0
+              ? job.keyPoints
+              : extractJobKeyPoints(job.description, 4);
+            const sourceLabel = (job.via || 'Job Board').replace(/^via\s*/i, '');
             const isSaved = savedJobIds.has(`${job.title}-${job.company}`);
             const score = job.matchScore || 70;
 
@@ -911,28 +913,32 @@ export default function RadarPage() {
                   </div>
                 )}
 
-                {/* Job Description (Expandable) */}
+                {/* Concise Role Key Points & Original Post Link */}
                 <div className="space-y-2">
-                  <p className={`text-xs text-slate-600 leading-relaxed ${isExpanded ? '' : 'line-clamp-2'}`}>
-                    {job.description}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setExpandedJobId(isExpanded ? null : job.id)}
-                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer py-1 touch-manipulation"
-                  >
-                    {isExpanded ? (
-                      <>
-                        <span>Show Less</span>
-                        <ChevronUp className="h-3 w-3" />
-                      </>
-                    ) : (
-                      <>
-                        <span>Read Full Job Specs</span>
-                        <ChevronDown className="h-3 w-3" />
-                      </>
-                    )}
-                  </button>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    Key Points
+                  </div>
+                  <ul className="space-y-1.5 text-xs text-slate-600 leading-relaxed">
+                    {keyPoints.map((point, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-indigo-400 flex-shrink-0" />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {job.applyLink && (
+                    <div className="pt-0.5">
+                      <a
+                        href={job.applyLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline transition-colors"
+                      >
+                        <span>View original post on {sourceLabel} for full details</span>
+                        <ExternalLink className="h-3 w-3 flex-shrink-0" />
+                      </a>
+                    </div>
+                  )}
                 </div>
 
                 {/* Action Footer Bar */}
@@ -966,7 +972,7 @@ export default function RadarPage() {
                       className="flex items-center justify-center gap-1.5 py-2 px-3 sm:py-1.5 sm:px-2 rounded-lg bg-slate-50 hover:bg-slate-100 sm:bg-transparent sm:hover:bg-transparent border border-slate-200 sm:border-transparent text-xs text-slate-700 sm:text-slate-500 hover:text-slate-900 sm:hover:text-slate-800 font-semibold sm:font-medium transition-colors min-h-[40px] sm:min-h-0 w-full sm:w-auto text-center"
                       title={`Open job posting on ${job.via}`}
                     >
-                      <span>Apply on {job.via.replace(/^via\s*/i, '')}</span>
+                      <span>Apply on {sourceLabel}</span>
                       <ExternalLink className="h-3 w-3 flex-shrink-0" />
                     </a>
                   )}

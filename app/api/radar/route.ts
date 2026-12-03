@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { isBlockedJob } from '@/lib/job-blocklist';
+import { extractJobKeyPoints } from '@/lib/job-summary';
 
 export const maxDuration = 60;
 
@@ -204,7 +205,7 @@ export async function POST(req: NextRequest) {
         // Take up to 10 jobs for AI scoring to rank the entire primary radar view
         const topJobs = jobs.slice(0, 10);
         const jobSnippets = topJobs.map((j, i) => 
-          `[Job ${i}] Title: "${j.title}", Company: "${j.company}", Description: "${(j.description || '').slice(0, 400)}"`
+          `[Job ${i}] Title: "${j.title}", Company: "${j.company}", Description: "${(j.description || '').slice(0, 1200)}"`
         ).join('\n\n');
 
         const prompt = `
@@ -223,6 +224,7 @@ For each job, evaluate:
 2. matchScore: integer between 42 and 96 (realistic percentage of alignment based on transferable skills, seniority, and domain relevance)
 3. matchRationale: 1 concise sentence explaining why this candidate is a fit or what transferable skills match.
 4. topMatches: array of 2-3 key transferable skills / qualifications found in both.
+5. keyPoints: array of 3-4 crisp bullet points (max 15 words each) summarizing the role's main responsibilities and key requirements so the user can scan quickly without reading a wall of text.
 
 Respond strictly in valid JSON format matching this array:
 [
@@ -230,7 +232,12 @@ Respond strictly in valid JSON format matching this array:
     "index": 0,
     "matchScore": 88,
     "matchRationale": "Strong alignment in stakeholder management, team leadership, and domain operations.",
-    "topMatches": ["Leadership", "Stakeholder Engagement", "Operational Strategy"]
+    "topMatches": ["Leadership", "Stakeholder Engagement", "Operational Strategy"],
+    "keyPoints": [
+      "Lead Core Payments and Lending product roadmap across Southeast Asia",
+      "Align cross-functional engineering, design, and compliance teams",
+      "Requires 5+ years of agile software product management experience"
+    ]
   }
 ]
 `;
@@ -254,17 +261,21 @@ Respond strictly in valid JSON format matching this array:
           } else if (cleaned.startsWith('```')) {
             cleaned = cleaned.replace(/^```\s*/, '').replace(/\s*```$/, '');
           }
-          const matchData: Array<{ index: number; matchScore: number; matchRationale: string; topMatches: string[] }> = JSON.parse(cleaned);
+          const matchData: Array<{ index: number; matchScore: number; matchRationale: string; topMatches: string[]; keyPoints?: string[] }> = JSON.parse(cleaned);
           const matchMap = new Map(matchData.map(m => [Number(m.index), m]));
 
           jobs = jobs.map((j, idx) => {
             const match = matchMap.get(idx);
             if (match && typeof match.matchScore === 'number') {
+              const validKeyPoints = Array.isArray(match.keyPoints)
+                ? match.keyPoints.filter((p): p is string => typeof p === 'string' && p.trim().length > 0).slice(0, 4)
+                : [];
               return {
                 ...j,
                 matchScore: match.matchScore,
                 matchRationale: match.matchRationale,
-                topMatches: match.topMatches || ['Core Competency']
+                topMatches: match.topMatches || ['Core Competency'],
+                keyPoints: validKeyPoints.length > 0 ? validKeyPoints : extractJobKeyPoints(j.description, 4)
               };
             }
             // Baseline for extra jobs beyond scored batch
@@ -272,7 +283,8 @@ Respond strictly in valid JSON format matching this array:
               ...j,
               matchScore: Math.max(50, 70 - idx * 2),
               matchRationale: 'Opportunity matching broader industry keywords.',
-              topMatches: ['Domain Skills']
+              topMatches: ['Domain Skills'],
+              keyPoints: extractJobKeyPoints(j.description, 4)
             };
           });
         }
@@ -294,8 +306,15 @@ Respond strictly in valid JSON format matching this array:
       }));
     }
 
-    // Final safeguard: filter out any blocked or scam jobs
-    jobs = jobs.filter(j => !isBlockedJob(j));
+    // Final safeguard: filter out any blocked or scam jobs and ensure concise keyPoints exist
+    jobs = jobs
+      .filter(j => !isBlockedJob(j))
+      .map(j => ({
+        ...j,
+        keyPoints: Array.isArray(j.keyPoints) && j.keyPoints.length > 0
+          ? j.keyPoints
+          : extractJobKeyPoints(j.description || '', 4)
+      }));
 
     // Sort jobs strictly from highest match score to lowest match score (highest on top)
     jobs.sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
