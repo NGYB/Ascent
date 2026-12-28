@@ -14,6 +14,7 @@ import {
   MessageSquare, 
   Kanban, 
   Radar, 
+  Bookmark,
   HardDrive,
   Info,
   ChevronDown,
@@ -79,7 +80,11 @@ export default function StorageManagerModal({ isOpen, onClose, onStorageCleared 
       const trackerSize = getBytes('ascent_applications');
       const trackerCount = getCount('ascent_applications');
 
-      // 5. Job Radar Cache
+      // 5. Saved Jobs (Bookmarks)
+      const savedJobsSize = getBytes('ascent_saved_jobs');
+      const savedJobsCount = getCount('ascent_saved_jobs');
+
+      // 6. Job Radar Cache
       const radarKeys = [
         'ascent_radar_suggested_roles',
         'ascent_radar_domain',
@@ -120,6 +125,15 @@ export default function StorageManagerModal({ isOpen, onClose, onStorageCleared 
           keys: ['ascent_applications'],
           sizeBytes: trackerSize,
           itemCount: trackerCount
+        },
+        {
+          id: 'saved_jobs',
+          name: 'Saved Jobs (Bookmarks)',
+          description: 'Bookmarked roles from Smart Job Radar, ready to pull straight into Tailoring.',
+          icon: Bookmark,
+          keys: ['ascent_saved_jobs'],
+          sizeBytes: savedJobsSize,
+          itemCount: savedJobsCount
         },
         {
           id: 'cv',
@@ -201,6 +215,7 @@ export default function StorageManagerModal({ isOpen, onClose, onStorageCleared 
         'ascent_interview_session',
         'ascent_interview_history',
         'ascent_applications',
+        'ascent_saved_jobs',
         'ascent_radar_suggested_roles',
         'ascent_radar_domain',
         'ascent_radar_last_role',

@@ -26,12 +26,49 @@ export const STORAGE_KEY_LAST_VIEWED_CHANGELOG = 'ascent_last_viewed_changelog_v
 
 export const CHANGELOG_RELEASES: Release[] = [
   {
+    version: '0.2.9',
+    stage: 'BETA',
+    releaseDate: 'Dec 28, 2026',
+    title: 'Saved Jobs & Direct Pull into CV Tailoring',
+    summary: 'Built directly from user feedback requesting LinkedIn-style job bookmarking: you can now save roles on Smart Job Radar to revisit later, view them in a dedicated Saved Jobs tab, and pull any saved job straight into Tailoring with zero copy-pasting.',
+    isLatest: true,
+    items: [
+      {
+        id: 'radar-saved-jobs-tab',
+        title: 'Save Jobs on Smart Job Radar (LinkedIn-Style Bookmarks)',
+        description: 'Added a Save / Saved toggle button to every job card and a dedicated Saved Jobs tab on Smart Job Radar. Bookmarked roles persist locally in your browser (surviving new searches and Radar cache clears), include a saved date, and let you revisit or tailor anytime.',
+        source: 'feedback',
+        category: 'feature',
+        feedbackQuote: 'Save jobs. So I can come back later, like on LinkedIn. Saved jobs could also be pulled straight into the Tailoring step, so there’s no need to copy and paste the job description.',
+        userCredit: 'User Feedback',
+        tags: ['Smart Job Radar', 'Bookmarks', 'UX']
+      },
+      {
+        id: 'tailor-pull-saved-jobs',
+        title: 'Pull Saved Jobs Straight into Tailoring & ATS Scorecard',
+        description: 'Added a "Pull from Saved Jobs" picker inside the Target Job Details form on Tailoring. Selecting a saved role instantly pre-fills the job title, company, application link, and full job description so you never need to copy and paste.',
+        source: 'feedback',
+        category: 'feature',
+        feedbackQuote: 'Saved jobs could also be pulled straight into the Tailoring step, so there’s no need to copy and paste the job description.',
+        userCredit: 'User Feedback',
+        tags: ['Tailoring & ATS', 'Smart Job Radar', 'Workflow']
+      },
+      {
+        id: 'storage-manager-saved-jobs',
+        title: 'Dedicated Saved Jobs Category in Storage Manager',
+        description: 'Saved Jobs now appears as its own category in Data & Storage Manager so clearing your Job Radar search cache never removes your bookmarked roles.',
+        source: 'roadmap',
+        category: 'improvement',
+        tags: ['Privacy', 'Storage Manager']
+      }
+    ]
+  },
+  {
     version: '0.2.8',
     stage: 'BETA',
     releaseDate: 'Dec 28, 2026',
     title: 'Encouraging CV Feedback Order & Cleaner Workspace UI',
     summary: 'Based on user feedback, CV diagnosis now leads with your strengths before highlighting gaps, the Privacy First notice sits cleanly on a single line on desktop, and Smart Job Radar has been decluttered by removing preset Quick Roles.',
-    isLatest: true,
     items: [
       {
         id: 'cv-strengths-before-gaps',

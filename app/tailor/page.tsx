@@ -34,9 +34,15 @@ import {
   ArrowLeft, 
   Send, 
   RotateCcw,
-  Upload
+  Upload,
+  Bookmark
 } from 'lucide-react';
 import QuickUploadModal from '@/components/QuickUploadModal';
+import {
+  readSavedJobs,
+  SAVED_JOBS_UPDATED_EVENT,
+  type SavedJob,
+} from '@/lib/saved-jobs';
 
 interface TransferableSkill {
   original: string;
@@ -206,6 +212,8 @@ export default function TailorPage() {
   const [isDraftLoaded, setIsDraftLoaded] = useState(false);
   const [restoredFromDraft, setRestoredFromDraft] = useState(false);
   const [masterCvBaseline, setMasterCvBaseline] = useState<{ overallScore: number; rating: string } | null>(null);
+  const [savedJobs, setSavedJobs] = useState<SavedJob[]>([]);
+  const [loadedFromSaved, setLoadedFromSaved] = useState(false);
 
   const sortedHistoryList = [...historyList].sort((a, b) => {
     if (historySortBy === 'date-desc') {
@@ -233,6 +241,8 @@ export default function TailorPage() {
 
     const list = JSON.parse(localStorage.getItem('ascent_tailored_resumes') || '[]');
     setHistoryList(list);
+
+    setSavedJobs(readSavedJobs());
 
     try {
       const diagStr = localStorage.getItem('ascent_cv_diagnosis');
@@ -298,8 +308,13 @@ export default function TailorPage() {
       setIsDraftLoaded(true);
     }
 
+    const syncSavedJobs = () => setSavedJobs(readSavedJobs());
     window.addEventListener('ascent-storage-cleared', loadStoredTailorData);
-    return () => window.removeEventListener('ascent-storage-cleared', loadStoredTailorData);
+    window.addEventListener(SAVED_JOBS_UPDATED_EVENT, syncSavedJobs);
+    return () => {
+      window.removeEventListener('ascent-storage-cleared', loadStoredTailorData);
+      window.removeEventListener(SAVED_JOBS_UPDATED_EVENT, syncSavedJobs);
+    };
   }, []);
 
   // Auto-persist active tailor draft to localStorage so switching pages never discards work
@@ -407,6 +422,7 @@ export default function TailorPage() {
     setApplyUrl('');
     setJobDescription('');
     setResult(null);
+    setLoadedFromSaved(false);
     setSaved(false);
     setAppliedState(false);
     setError('');
@@ -477,6 +493,31 @@ export default function TailorPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePullSavedJob = (savedId: string) => {
+    if (!savedId) return;
+    const target = savedJobs.find((j) => j.id === savedId);
+    if (!target) return;
+
+    if (result && !saved) {
+      const confirmReplace = window.confirm(
+        'You have an unsaved tailored CV. Pulling this saved job will clear the current tailored result. Continue?'
+      );
+      if (!confirmReplace) return;
+    }
+
+    setJobTitle(target.title || '');
+    setCompany(target.company || '');
+    setJobDescription(target.description || '');
+    setApplyUrl(target.applyLink || '');
+    setResult(null);
+    setError('');
+    setSaved(false);
+    setAppliedState(false);
+    setFromRadar(false);
+    setRestoredFromDraft(false);
+    setLoadedFromSaved(true);
   };
 
   const handleTailor = async (e?: React.FormEvent) => {
@@ -870,6 +911,52 @@ export default function TailorPage() {
               </div>
 
               <form onSubmit={handleTailor} className="space-y-4">
+                {savedJobs.length > 0 ? (
+                  <div className="p-3 bg-indigo-50/70 rounded-lg border border-indigo-200/80 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="pull-saved-job-select"
+                        className="text-xs font-bold text-indigo-900 flex items-center gap-1.5"
+                      >
+                        <Bookmark className="h-3.5 w-3.5 text-indigo-600 fill-indigo-600/20" />
+                        <span>Pull from Saved Jobs ({savedJobs.length})</span>
+                      </label>
+                      {loadedFromSaved && (
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded inline-flex items-center gap-1">
+                          <Check className="h-2.5 w-2.5" />
+                          <span>Loaded</span>
+                        </span>
+                      )}
+                    </div>
+                    <select
+                      id="pull-saved-job-select"
+                      disabled={loading}
+                      value=""
+                      onChange={(e) => handlePullSavedJob(e.target.value)}
+                      className="w-full px-2.5 py-2 bg-white border border-indigo-200 rounded-md text-xs font-medium text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none cursor-pointer"
+                    >
+                      <option value="">Choose a saved job to auto-fill title, company &amp; JD...</option>
+                      {savedJobs.map((job) => (
+                        <option key={job.id} value={job.id}>
+                          {job.title} — {job.company || 'Not Provided'}
+                          {job.matchScore ? ` (${job.matchScore}% fit)` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : !jobTitle && !jobDescription ? (
+                  <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 text-xs text-slate-600 flex items-center gap-2">
+                    <Bookmark className="h-3.5 w-3.5 text-slate-400 flex-shrink-0" />
+                    <span>
+                      Save jobs on{' '}
+                      <Link href="/radar" className="text-indigo-600 hover:text-indigo-800 font-semibold underline">
+                        Smart Job Radar
+                      </Link>{' '}
+                      to pull them straight in here without copying &amp; pasting.
+                    </span>
+                  </div>
+                ) : null}
+
                 <div className="space-y-1">
                   <label className="text-sm font-bold text-slate-600">Target Job Title</label>
                   <input

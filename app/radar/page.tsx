@@ -18,10 +18,20 @@ import {
   Filter,
   ArrowDownWideNarrow,
   X,
-  Upload
+  Upload,
+  Bookmark,
+  BookmarkCheck
 } from 'lucide-react';
 import { isBlockedJob } from '@/lib/job-blocklist';
 import { extractJobKeyPoints } from '@/lib/job-summary';
+import {
+  readSavedJobs,
+  toggleSavedJob,
+  isJobBookmarked,
+  getSavedJobKey,
+  SAVED_JOBS_UPDATED_EVENT,
+  type SavedJob,
+} from '@/lib/saved-jobs';
 import {
   EXPERIENCE_LEVELS,
   EMPLOYMENT_TYPES,
@@ -77,6 +87,8 @@ export default function RadarPage() {
   const [demoMessage, setDemoMessage] = useState('');
   const [portalsSurveyed, setPortalsSurveyed] = useState<string[]>([]);
   const [savedJobIds, setSavedJobIds] = useState<Set<string>>(new Set());
+  const [savedJobs, setSavedJobs] = useState<SavedJob[]>([]);
+  const [activeTab, setActiveTab] = useState<'results' | 'saved'>('results');
   const [hasMasterResume, setHasMasterResume] = useState(false);
   const [resumeText, setResumeText] = useState('');
   const [isQuickUploadOpen, setIsQuickUploadOpen] = useState(false);
@@ -105,6 +117,9 @@ export default function RadarPage() {
         const savedApps = JSON.parse(localStorage.getItem('ascent_applications') || '[]');
         const savedTitles = new Set<string>(savedApps.map((a: any) => `${a.jobTitle}-${a.company}`));
         setSavedJobIds(savedTitles);
+
+        // Load bookmarked jobs for "Saved Jobs" tab
+        setSavedJobs(readSavedJobs());
 
         // Restore last searched parameters
         const lastRole = sessionStorage.getItem('ascent_radar_cached_role') || localStorage.getItem('ascent_radar_last_role') || '';
@@ -143,8 +158,13 @@ export default function RadarPage() {
 
     loadRadarState();
 
+    const syncSavedJobs = () => setSavedJobs(readSavedJobs());
     window.addEventListener('ascent-storage-cleared', loadRadarState);
-    return () => window.removeEventListener('ascent-storage-cleared', loadRadarState);
+    window.addEventListener(SAVED_JOBS_UPDATED_EVENT, syncSavedJobs);
+    return () => {
+      window.removeEventListener('ascent-storage-cleared', loadRadarState);
+      window.removeEventListener(SAVED_JOBS_UPDATED_EVENT, syncSavedJobs);
+    };
   }, []);
 
   const fetchRadarJobs = async (q: string, loc: string, remote: boolean, explicitResume?: string) => {
@@ -164,6 +184,7 @@ export default function RadarPage() {
       return;
     }
 
+    setActiveTab('results');
     setLoading(true);
     setSearchedRole(trimmedQuery);
     setSearchedLocation(trimmedLocation);
@@ -266,6 +287,29 @@ export default function RadarPage() {
       } catch {}
       fetchRadarJobs(tag, locationQuery, remoteOnly);
     }
+  };
+
+  const handleToggleSaveJob = (job: RadarJob) => {
+    const { jobs: nextSaved } = toggleSavedJob({
+      id: getSavedJobKey(job),
+      title: job.title,
+      company: job.company,
+      location: job.location,
+      via: job.via,
+      description: job.description,
+      keyPoints: job.keyPoints,
+      postedAt: job.postedAt,
+      scheduleType: job.scheduleType,
+      experienceLevels: job.experienceLevels,
+      employmentType: job.employmentType,
+      salary: job.salary,
+      applyLink: job.applyLink,
+      thumbnail: job.thumbnail,
+      matchScore: job.matchScore,
+      matchRationale: job.matchRationale,
+      topMatches: job.topMatches,
+    });
+    setSavedJobs(nextSaved);
   };
 
   // 1-Click Tailor CV: transfers role info directly into Tailoring workspace
@@ -699,7 +743,69 @@ export default function RadarPage() {
         </div>
       </form>
 
+      {/* View Switcher: Search Results vs Saved Jobs */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div className="inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200/80 w-fit">
+          <button
+            type="button"
+            onClick={() => setActiveTab('results')}
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              activeTab === 'results'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Radar className="h-3.5 w-3.5" />
+            <span>Search Results</span>
+            {searchedRole && !loading && (
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                activeTab === 'results' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200/80 text-slate-600'
+              }`}>
+                {filteredJobs.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('saved')}
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              activeTab === 'saved'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Bookmark className={`h-3.5 w-3.5 ${activeTab === 'saved' && savedJobs.length > 0 ? 'fill-indigo-600 text-indigo-600' : ''}`} />
+            <span>Saved Jobs</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+              activeTab === 'saved'
+                ? 'bg-indigo-100 text-indigo-700'
+                : savedJobs.length > 0
+                ? 'bg-amber-100 text-amber-800'
+                : 'bg-slate-200/80 text-slate-600'
+            }`}>
+              {savedJobs.length}
+            </span>
+          </button>
+        </div>
+
+        {activeTab === 'saved' && savedJobs.length > 0 && (
+          <p className="text-xs text-slate-500">
+            Bookmarked jobs are saved locally and can be pulled straight into{' '}
+            <button
+              type="button"
+              onClick={() => router.push('/tailor')}
+              className="text-indigo-600 hover:text-indigo-800 font-semibold underline cursor-pointer"
+            >
+              Tailoring &amp; ATS
+            </button>
+            .
+          </p>
+        )}
+      </div>
+
       {/* Results Header */}
+      {activeTab === 'results' && (
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 px-1">
         <div className="flex items-center gap-2.5 flex-wrap">
           {loading ? (
@@ -760,9 +866,10 @@ export default function RadarPage() {
           </button>
         )}
       </div>
+      )}
 
       {/* Prominent CTA Banner for users scanning without a CV yet */}
-      {!hasMasterResume && jobs.length > 0 && !loading && (
+      {activeTab === 'results' && !hasMasterResume && jobs.length > 0 && !loading && (
         <div className="p-4 bg-gradient-to-r from-indigo-50 via-violet-50 to-indigo-50 rounded-xl border border-indigo-200 text-indigo-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
           <div className="flex items-start sm:items-center gap-3">
             <div className="p-2 bg-indigo-600 text-white rounded-lg flex-shrink-0">
@@ -790,7 +897,228 @@ export default function RadarPage() {
 
       {/* Jobs Feed Grid */}
       <div className="space-y-4">
-        {loading && jobs.length === 0 ? (
+        {activeTab === 'saved' ? (
+          savedJobs.length === 0 ? (
+            <div className="p-10 text-center bg-white rounded-2xl border border-slate-200 shadow-xs space-y-4">
+              <div className="h-14 w-14 mx-auto rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+                <Bookmark className="h-7 w-7" />
+              </div>
+              <div className="space-y-1.5 max-w-md mx-auto">
+                <h4 className="text-lg font-bold text-slate-800">No Saved Jobs Yet</h4>
+                <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                  Click <strong>Save</strong> on any job card in Search Results to bookmark it for later and pull it straight into Tailoring without copying and pasting.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('results')}
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <Radar className="h-3.5 w-3.5" />
+                <span>Browse Search Results</span>
+              </button>
+            </div>
+          ) : (
+            savedJobs.map((job) => {
+              const keyPoints = job.keyPoints && job.keyPoints.length > 0
+                ? job.keyPoints
+                : extractJobKeyPoints(job.description, 4);
+              const classified =
+                job.experienceLevels !== undefined && job.employmentType !== undefined
+                  ? { experienceLevels: job.experienceLevels, employmentType: job.employmentType }
+                  : classifyJob(job);
+              const sourceLabel = (job.via || 'Job Board').replace(/^via\s*/i, '');
+              const isInPipeline = savedJobIds.has(`${job.title}-${job.company}`);
+              const score = job.matchScore || 70;
+              const scoreColor = score >= 80
+                ? 'bg-blue-50 text-blue-900 border-blue-200'
+                : score >= 65
+                ? 'bg-indigo-50 text-indigo-900 border-indigo-200'
+                : 'bg-amber-50 text-amber-950 border-amber-300';
+              const matchTier = score >= 80 ? 'High Fit' : score >= 65 ? 'Good Fit' : 'Transferable';
+              const savedDateLabel = job.savedAt
+                ? new Date(job.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                : '';
+
+              return (
+                <div
+                  key={job.id}
+                  className="bg-white rounded-xl border border-slate-200 shadow-xs hover:border-slate-300 transition-all p-5 space-y-4 group relative"
+                >
+                  {/* Header Row: Title, Company, Match Score */}
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div className="space-y-1.5 flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-bold text-base text-slate-900 group-hover:text-indigo-600 transition-colors">
+                          {job.title}
+                        </h3>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                          {job.via}
+                        </span>
+                        {savedDateLabel && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 inline-flex items-center gap-1">
+                            <BookmarkCheck className="h-3 w-3" />
+                            <span>Saved {savedDateLabel}</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 sm:gap-3 text-xs text-slate-600 font-medium flex-wrap">
+                        <span className="flex items-center gap-1">
+                          <Building2 className="h-3.5 w-3.5 text-slate-500" />
+                          <strong>{(!job.company || job.company === 'Target Company' || job.company.trim() === '') ? 'Not Provided' : job.company}</strong>
+                        </span>
+                        <span className="text-slate-300">•</span>
+                        <span className="flex items-center gap-1 text-slate-500">
+                          <MapPin className="h-3.5 w-3.5 text-slate-500" />
+                          {job.location}
+                        </span>
+                        {job.postedAt && (
+                          <>
+                            <span className="text-slate-300">•</span>
+                            <span className="flex items-center gap-1 text-slate-500 text-[11px]">
+                              <Clock className="h-3.5 w-3.5" />
+                              {job.postedAt}
+                            </span>
+                          </>
+                        )}
+                        <span className="text-slate-300">•</span>
+                        <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded border ${
+                          classified.employmentType === 'Internship' || classified.employmentType === 'Contract'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        }`}>
+                          {classified.employmentType}
+                        </span>
+                        {classified.experienceLevels.map((lvl) => (
+                          <span
+                            key={lvl}
+                            className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200/80"
+                          >
+                            {lvl}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {job.matchScore && (
+                      <div className="flex items-center gap-2 self-start flex-shrink-0">
+                        <div className={`px-3 py-1.5 rounded-lg border flex items-center gap-1.5 ${scoreColor}`}>
+                          <Sparkles className="h-3.5 w-3.5 flex-shrink-0" />
+                          <span className="text-xs font-black tracking-tight block">
+                            {score}% Match • {matchTier}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {job.matchRationale && (
+                    <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/80 text-xs space-y-2">
+                      <p className="text-slate-700 leading-relaxed italic">
+                        &ldquo;{job.matchRationale}&rdquo;
+                      </p>
+                      {job.topMatches && job.topMatches.length > 0 && (
+                        <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                            Key Alignments:
+                          </span>
+                          {job.topMatches.map((skill, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2 py-0.5 bg-white border border-slate-200 rounded text-[11px] font-semibold text-slate-700 shadow-2xs"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {job.salary && (
+                    <div className="flex items-center gap-1.5 text-xs text-blue-900 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-md w-fit font-medium">
+                      <DollarSign className="h-3.5 w-3.5 text-blue-700" />
+                      <span>Reported Salary: <strong>{job.salary}</strong></span>
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      Key Points
+                    </div>
+                    <ul className="space-y-1.5 text-xs text-slate-600 leading-relaxed">
+                      {keyPoints.map((point, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-indigo-400 flex-shrink-0" />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {job.applyLink && (
+                      <div className="pt-0.5">
+                        <a
+                          href={job.applyLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline transition-colors"
+                        >
+                          <span>View original post on {sourceLabel} for full details</span>
+                          <ExternalLink className="h-3 w-3 flex-shrink-0" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Action Footer Bar */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-slate-100">
+                    <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+                      <button
+                        type="button"
+                        onClick={() => handleTailorForJob(job)}
+                        className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm transition-colors cursor-pointer min-h-[40px] sm:min-h-[36px]"
+                        title="Pull this saved job directly into Tailor & ATS Scorecard"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>{isInPipeline ? 'Re-tailor CV for this Role' : 'Tailor CV for this Role'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSaveJob(job)}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-slate-100 text-indigo-700 hover:text-slate-700 border border-indigo-200 hover:border-slate-300 transition-colors cursor-pointer flex-shrink-0 min-h-[40px] sm:min-h-[36px]"
+                        title="Remove from Saved Jobs"
+                      >
+                        <BookmarkCheck className="h-3.5 w-3.5" />
+                        <span>Remove</span>
+                      </button>
+
+                      {isInPipeline && (
+                        <span className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded-lg text-xs font-bold bg-blue-50 text-blue-900 border border-blue-200 flex-shrink-0 min-h-[40px] sm:min-h-[36px]">
+                          <Check className="h-3.5 w-3.5 text-blue-700" />
+                          <span>In Pipeline</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {job.applyLink && (
+                      <a
+                        href={job.applyLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-1.5 py-2 px-3 sm:py-1.5 sm:px-2 rounded-lg bg-slate-50 hover:bg-slate-100 sm:bg-transparent sm:hover:bg-transparent border border-slate-200 sm:border-transparent text-xs text-slate-700 sm:text-slate-500 hover:text-slate-900 sm:hover:text-slate-800 font-semibold sm:font-medium transition-colors min-h-[40px] sm:min-h-0 w-full sm:w-auto text-center"
+                        title={`Open job posting on ${job.via}`}
+                      >
+                        <span>Apply on {sourceLabel}</span>
+                        <ExternalLink className="h-3 w-3 flex-shrink-0" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )
+        ) : loading && jobs.length === 0 ? (
           <div className="p-12 text-center bg-white rounded-xl border border-dashed border-slate-200 space-y-3">
             <Radar className="h-10 w-10 text-indigo-600 mx-auto animate-spin" />
             <h4 className="text-base font-bold text-slate-700">Scanning Radar...</h4>
@@ -1030,8 +1358,8 @@ export default function RadarPage() {
 
                 {/* Action Footer Bar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-slate-100">
-                  {/* Primary 1-Click Action: Tailor CV */}
-                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                  {/* Primary 1-Click Action: Tailor CV & Save Bookmark */}
+                  <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
                     <button
                       type="button"
                       onClick={() => handleTailorForJob(job)}
@@ -1041,6 +1369,34 @@ export default function RadarPage() {
                       <Sparkles className="h-3.5 w-3.5" />
                       <span>{isSaved ? 'Re-tailor CV for this Role' : 'Tailor CV for this Role'}</span>
                     </button>
+
+                    {(() => {
+                      const isBookmarked = isJobBookmarked(savedJobs, job);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSaveJob(job)}
+                          className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex-shrink-0 min-h-[40px] sm:min-h-[36px] ${
+                            isBookmarked
+                              ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-300'
+                              : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
+                          }`}
+                          title={isBookmarked ? 'Remove from Saved Jobs' : 'Save job to revisit later or pull into Tailoring'}
+                        >
+                          {isBookmarked ? (
+                            <>
+                              <BookmarkCheck className="h-3.5 w-3.5 text-indigo-600" />
+                              <span>Saved</span>
+                            </>
+                          ) : (
+                            <>
+                              <Bookmark className="h-3.5 w-3.5 text-slate-500" />
+                              <span>Save</span>
+                            </>
+                          )}
+                        </button>
+                      );
+                    })()}
 
                     {isSaved && (
                       <span className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded-lg text-xs font-bold bg-blue-50 text-blue-900 border border-blue-200 flex-shrink-0 min-h-[40px] sm:min-h-[36px]">
