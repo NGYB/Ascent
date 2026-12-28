@@ -26,12 +26,41 @@ export const STORAGE_KEY_LAST_VIEWED_CHANGELOG = 'ascent_last_viewed_changelog_v
 
 export const CHANGELOG_RELEASES: Release[] = [
   {
+    version: '0.2.10',
+    stage: 'BETA',
+    releaseDate: 'Dec 28, 2026',
+    title: 'Auto-Save on Tailoring & ATS Scorecard',
+    summary: 'Eliminated the risk of losing work when bouncing between Smart Job Radar and Tailoring: every tailored CV now auto-saves immediately to History and the Job Tracker, replacing the redundant manual Save buttons with a calm Auto-saved indicator.',
+    isLatest: true,
+    items: [
+      {
+        id: 'tailor-auto-save-history-tracker',
+        title: 'Automatic Saving to History & Job Tracker',
+        description: 'Tailored CVs are now auto-saved to both your History and Job Tracker (as Draft) the moment generation finishes, and stay in sync if you edit the title, company, or application link. Returning from Smart Job Radar with a new role also archives any previous draft first so work is never lost.',
+        source: 'feedback',
+        category: 'improvement',
+        feedbackQuote: 'When I went back to Radar, my work on this page was easy to lose. Auto-save might be easier than the two save buttons.',
+        userCredit: 'User Feedback',
+        tags: ['Tailoring & ATS', 'Auto-Save', 'UX']
+      },
+      {
+        id: 'tailor-remove-redundant-save-buttons',
+        title: 'Simplified Toolbar Without Duplicate Save Buttons',
+        description: 'Removed the redundant manual Save Tailored CV / Save CV buttons and the amber unsaved-changes banner, leaving a single Auto-saved to History & Tracker badge alongside Copy markdown, Save as PDF, and Start fresh.',
+        source: 'feedback',
+        category: 'improvement',
+        feedbackQuote: 'Auto-save might be easier than the two save buttons.',
+        userCredit: 'User Feedback',
+        tags: ['Tailoring & ATS', 'UI', 'Polish']
+      }
+    ]
+  },
+  {
     version: '0.2.9',
     stage: 'BETA',
     releaseDate: 'Dec 28, 2026',
     title: 'Saved Jobs & Direct Pull into CV Tailoring',
     summary: 'Built directly from user feedback requesting LinkedIn-style job bookmarking: you can now save roles on Smart Job Radar to revisit later, view them in a dedicated Saved Jobs tab, and pull any saved job straight into Tailoring with zero copy-pasting.',
-    isLatest: true,
     items: [
       {
         id: 'radar-saved-jobs-tab',

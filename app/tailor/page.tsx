@@ -15,7 +15,6 @@ import {
   ChevronRight, 
   RefreshCw, 
   FolderPlus, 
-  Save, 
   MessageSquare, 
   Trash2, 
   Target, 
@@ -267,6 +266,72 @@ export default function TailorPage() {
     }
   };
 
+  const persistTailoredRecord = (params: {
+    resultData: TailorResponse;
+    jobTitle: string;
+    company: string;
+    jobDescription: string;
+    applyUrl: string;
+    appliedState: boolean;
+  }) => {
+    const newId = params.resultData.id || crypto.randomUUID();
+    const cleanedCompany = params.company.trim();
+    const cleanedApplyUrl = params.applyUrl.trim() || undefined;
+    const nowIso = new Date().toISOString();
+
+    const tailoredList = JSON.parse(localStorage.getItem('ascent_tailored_resumes') || '[]');
+    const existingIdx = tailoredList.findIndex((item: any) => item.id === newId);
+
+    const savedItem = {
+      id: newId,
+      jobTitle: params.jobTitle,
+      company: cleanedCompany,
+      jobDescription: params.jobDescription,
+      applyUrl: cleanedApplyUrl,
+      tailoredResume: params.resultData.tailoredResume,
+      atsAnalysis: params.resultData.atsAnalysis,
+      coachFeedback: params.resultData.coachFeedback,
+      jdDeflator: params.resultData.jdDeflator,
+      createdAt: existingIdx !== -1 ? (tailoredList[existingIdx].createdAt || nowIso) : nowIso,
+      updatedAt: nowIso
+    };
+
+    if (existingIdx !== -1) {
+      tailoredList[existingIdx] = savedItem;
+    } else {
+      tailoredList.push(savedItem);
+    }
+
+    localStorage.setItem('ascent_tailored_resumes', JSON.stringify(tailoredList));
+    setHistoryList(tailoredList);
+
+    // Automatically create or update the linked entry in the Job Tracker
+    const apps = JSON.parse(localStorage.getItem('ascent_applications') || '[]');
+    const existingAppIdx = apps.findIndex((a: any) => a.tailoredResumeId === newId);
+
+    if (existingAppIdx !== -1) {
+      apps[existingAppIdx].jobTitle = params.jobTitle;
+      apps[existingAppIdx].company = cleanedCompany || 'Not Provided';
+      apps[existingAppIdx].applyUrl = cleanedApplyUrl;
+      apps[existingAppIdx].updatedAt = nowIso;
+    } else {
+      apps.push({
+        id: crypto.randomUUID(),
+        jobTitle: params.jobTitle,
+        company: cleanedCompany || 'Not Provided',
+        status: params.appliedState ? 'APPLIED' : 'DRAFT',
+        applyUrl: cleanedApplyUrl,
+        tailoredResumeId: newId,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+    }
+
+    localStorage.setItem('ascent_applications', JSON.stringify(apps));
+
+    return { id: newId, applyUrl: cleanedApplyUrl };
+  };
+
   // Load master resume text, history, and active draft on mount
   useEffect(() => {
     loadStoredTailorData();
@@ -275,6 +340,24 @@ export default function TailorPage() {
     try {
       const imported = sessionStorage.getItem('ascent_import_job');
       if (imported) {
+        // Safety net: ensure any previous tailored draft is permanently archived before switching roles
+        const prevDraftStr = localStorage.getItem('ascent_tailor_active_draft');
+        if (prevDraftStr) {
+          try {
+            const prevDraft = JSON.parse(prevDraftStr);
+            if (prevDraft?.result && prevDraft?.jobTitle) {
+              persistTailoredRecord({
+                resultData: prevDraft.result,
+                jobTitle: prevDraft.jobTitle,
+                company: prevDraft.company || '',
+                jobDescription: prevDraft.jobDescription || '',
+                applyUrl: prevDraft.applyUrl || '',
+                appliedState: Boolean(prevDraft.appliedState)
+              });
+            }
+          } catch {}
+        }
+
         const parsed = JSON.parse(imported);
         if (parsed.jobTitle) setJobTitle(parsed.jobTitle);
         if (parsed.company) setCompany(parsed.company);
@@ -293,8 +376,26 @@ export default function TailorPage() {
           if (draft.company) setCompany(draft.company);
           if (draft.jobDescription) setJobDescription(draft.jobDescription);
           if (draft.applyUrl) setApplyUrl(draft.applyUrl);
-          if (draft.result) setResult(draft.result);
-          if (typeof draft.saved === 'boolean') setSaved(draft.saved);
+          if (draft.result) {
+            if (!draft.saved || !draft.result.id) {
+              // Automatically upgrade any legacy unsaved draft into permanent History & Tracker
+              const { id, applyUrl: cleanedUrl } = persistTailoredRecord({
+                resultData: draft.result,
+                jobTitle: draft.jobTitle || 'Target Role',
+                company: draft.company || '',
+                jobDescription: draft.jobDescription || '',
+                applyUrl: draft.applyUrl || '',
+                appliedState: Boolean(draft.appliedState)
+              });
+              setResult({ ...draft.result, id, applyUrl: cleanedUrl });
+              setSaved(true);
+            } else {
+              setResult(draft.result);
+              setSaved(true);
+            }
+          } else if (typeof draft.saved === 'boolean') {
+            setSaved(draft.saved);
+          }
           if (typeof draft.appliedState === 'boolean') setAppliedState(draft.appliedState);
           if (draft.activeTab) setActiveTab(draft.activeTab);
           if (draft.jobTitle || draft.jobDescription || draft.result) {
@@ -343,17 +444,35 @@ export default function TailorPage() {
     }
   }, [isDraftLoaded, jobTitle, company, jobDescription, applyUrl, result, saved, appliedState, activeTab]);
 
-  // Warn user on page reload/close if there is an unsaved tailored CV
+  // Keep auto-saved History & Job Tracker record synced when user edits job metadata
+  useEffect(() => {
+    if (!isDraftLoaded || !result?.id || !saved) return;
+
+    try {
+      persistTailoredRecord({
+        resultData: result,
+        jobTitle,
+        company,
+        jobDescription,
+        applyUrl,
+        appliedState
+      });
+    } catch (e) {
+      console.warn('Failed to sync auto-saved tailor record:', e);
+    }
+  }, [isDraftLoaded, result, saved, jobTitle, company, jobDescription, applyUrl, appliedState]);
+
+  // Warn user on page reload/close only while AI tailoring is actively running
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (result && !saved) {
+      if (loading) {
         e.preventDefault();
         e.returnValue = '';
       }
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [result, saved]);
+  }, [loading]);
 
   const getApplyLink = () => {
     if (applyUrl && applyUrl.trim()) {
@@ -407,12 +526,7 @@ export default function TailorPage() {
   };
 
   const handleStartFresh = () => {
-    if (result && !saved) {
-      const confirmDiscard = window.confirm(
-        'You have an unsaved tailored CV. Starting fresh will clear all fields and discard this tailored version. Are you sure you want to proceed?'
-      );
-      if (!confirmDiscard) return;
-    } else if (!result && (jobTitle.trim() || jobDescription.trim())) {
+    if (!result && (jobTitle.trim() || jobDescription.trim())) {
       const confirmDiscard = window.confirm('Clear all target job details and start fresh?');
       if (!confirmDiscard) return;
     }
@@ -477,7 +591,16 @@ export default function TailorPage() {
       }
 
       const data = await res.json();
-      setResult({ ...data, applyUrl: applyUrl.trim() || undefined });
+      const { id: autoSavedId, applyUrl: cleanedUrl } = persistTailoredRecord({
+        resultData: data,
+        jobTitle,
+        company,
+        jobDescription,
+        applyUrl,
+        appliedState: false
+      });
+      setResult({ ...data, id: autoSavedId, applyUrl: cleanedUrl });
+      setSaved(true);
       if (data.jdDeflator) {
         setActiveTab('deflator');
       } else {
@@ -499,13 +622,6 @@ export default function TailorPage() {
     if (!savedId) return;
     const target = savedJobs.find((j) => j.id === savedId);
     if (!target) return;
-
-    if (result && !saved) {
-      const confirmReplace = window.confirm(
-        'You have an unsaved tailored CV. Pulling this saved job will clear the current tailored result. Continue?'
-      );
-      if (!confirmReplace) return;
-    }
 
     setJobTitle(target.title || '');
     setCompany(target.company || '');
@@ -626,76 +742,7 @@ export default function TailorPage() {
     printWindow.document.close();
   };
 
-  const handleSave = () => {
-    if (result) {
-      const tailoredList = JSON.parse(localStorage.getItem('ascent_tailored_resumes') || '[]');
-      
-      const newId = result.id || crypto.randomUUID();
-      const existingIdx = tailoredList.findIndex((item: any) => item.id === newId);
-
-      const savedItem = {
-        id: newId,
-        jobTitle,
-        company: company.trim(),
-        jobDescription,
-        applyUrl: applyUrl.trim() || undefined,
-        tailoredResume: result.tailoredResume,
-        atsAnalysis: result.atsAnalysis,
-        coachFeedback: result.coachFeedback,
-        jdDeflator: result.jdDeflator,
-        createdAt: existingIdx !== -1 ? (tailoredList[existingIdx].createdAt || new Date().toISOString()) : new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-
-      if (existingIdx !== -1) {
-        tailoredList[existingIdx] = savedItem;
-      } else {
-        tailoredList.push(savedItem);
-      }
-
-      localStorage.setItem('ascent_tailored_resumes', JSON.stringify(tailoredList));
-      setHistoryList(tailoredList);
-      
-      // Automatically create a draft or applied entry in the Job Tracker
-      const apps = JSON.parse(localStorage.getItem('ascent_applications') || '[]');
-      const existingAppIdx = apps.findIndex((a: any) => a.tailoredResumeId === newId);
-
-      if (existingAppIdx !== -1) {
-        apps[existingAppIdx].jobTitle = jobTitle;
-        apps[existingAppIdx].company = company.trim() || 'Not Provided';
-        apps[existingAppIdx].applyUrl = applyUrl.trim() || undefined;
-        apps[existingAppIdx].updatedAt = new Date().toISOString();
-      } else {
-        const newApp = {
-          id: crypto.randomUUID(),
-          jobTitle,
-          company: company.trim() || 'Not Provided',
-          status: appliedState ? 'APPLIED' : 'DRAFT',
-          applyUrl: applyUrl.trim() || undefined,
-          tailoredResumeId: newId,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-        apps.push(newApp);
-      }
-
-      localStorage.setItem('ascent_applications', JSON.stringify(apps));
-
-      setSaved(true);
-      
-      // Update result state to hold the newly saved ID
-      setResult(prev => prev ? { ...prev, id: newId, applyUrl: applyUrl.trim() || undefined } : null);
-    }
-  };
-
   const handleLoadHistory = (item: any) => {
-    if (result && !saved) {
-      const confirmSwitch = window.confirm(
-        'You have an unsaved tailored CV. Loading another saved version from history will replace your current unsaved work. Do you want to continue?'
-      );
-      if (!confirmSwitch) return;
-    }
-
     setJobTitle(item.jobTitle);
     setCompany(item.company && item.company !== 'Target Company' && item.company !== 'Not Provided' ? item.company : '');
     setJobDescription(item.jobDescription || '');
@@ -773,16 +820,10 @@ export default function TailorPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-3 flex-wrap">
             <h2 className="text-3xl font-extrabold text-slate-800 tracking-tight">Tailor & ATS Scorecard</h2>
-            {result && !saved && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs">
-                <span className="h-2 w-2 rounded-full bg-amber-500 animate-ping" />
-                <span>Unsaved Tailored CV</span>
-              </span>
-            )}
             {result && saved && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                <span>Saved to History & Tracker</span>
+                <span>Auto-saved to History &amp; Tracker</span>
               </span>
             )}
             {!result && (jobTitle || jobDescription) && (
@@ -796,33 +837,6 @@ export default function TailorPage() {
             Optimize your experience for target roles. Enter the target job specs below to generate an ATS-compatible CV and view transition analytics.
           </p>
         </div>
-
-        {result && (
-          <div className="flex items-center gap-2 self-start sm:self-center">
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={saved}
-              className={`flex items-center gap-2 text-sm font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm ${
-                saved
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-                  : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-md hover:shadow-indigo-500/25 ring-2 ring-indigo-500/30 cursor-pointer'
-              }`}
-            >
-              {saved ? (
-                <>
-                  <Check className="h-4 w-4 text-emerald-600" />
-                  <span>Saved to Tracker</span>
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4" />
-                  <span>Save Tailored CV</span>
-                </>
-              )}
-            </button>
-          </div>
-        )}
       </div>
 
       {restoredFromDraft && (
@@ -1073,36 +1087,6 @@ export default function TailorPage() {
         <div className="lg:col-span-3 flex flex-col space-y-4">
           {result ? (
             <>
-              {/* Unsaved Changes Alert Banner */}
-              {!saved && (
-                <div className="p-4 bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border-2 border-amber-300 rounded-xl text-amber-950 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs animate-in fade-in duration-200">
-                  <div className="flex items-start sm:items-center gap-3">
-                    <div className="p-2 bg-amber-500 text-white rounded-lg flex-shrink-0 shadow-xs">
-                      <AlertTriangle className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                        <span>Unsaved Tailored CV for {jobTitle || 'Target Role'}</span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950">
-                          Action Needed
-                        </span>
-                      </p>
-                      <p className="text-xs text-slate-600">
-                        This tailored CV is saved in your active local draft, but is not yet saved to your permanent History or Job Tracker. Click <strong>Save Tailored CV</strong> to keep it permanently.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleSave}
-                    className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold rounded-lg shadow-sm hover:shadow-md transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer flex-shrink-0 ring-2 ring-indigo-500/30"
-                  >
-                    <Save className="h-4 w-4" />
-                    <span>Save Tailored CV Now</span>
-                  </button>
-                </div>
-              )}
-
               <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col min-h-[880px] overflow-hidden animate-in fade-in duration-200">
                 {/* Tab Navigation */}
                 <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-4">
@@ -1195,29 +1179,6 @@ export default function TailorPage() {
                     >
                       <FileText className="h-4 w-4 flex-shrink-0 text-red-500" />
                       <span>Save as PDF</span>
-                    </button>
-
-                    <button
-                      onClick={handleSave}
-                      disabled={saved}
-                      className={`flex items-center gap-1.5 text-sm font-bold px-3.5 py-1.5 rounded-md transition-all ${
-                        saved
-                          ? 'bg-emerald-600 text-white cursor-default opacity-95 shadow-2xs'
-                          : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm hover:shadow-md cursor-pointer ring-2 ring-indigo-500/30'
-                      }`}
-                      title={saved ? "Saved to Tailored Resumes & Job Tracker" : "Save this tailored CV to your permanent history and Job Tracker"}
-                    >
-                      {saved ? (
-                        <>
-                          <Check className="h-4 w-4 text-emerald-100" />
-                          <span>Saved to Tracker!</span>
-                        </>
-                      ) : (
-                        <>
-                          <Save className="h-4 w-4" />
-                          <span>Save Tailored CV</span>
-                        </>
-                      )}
                     </button>
 
                     <button
@@ -1642,16 +1603,6 @@ export default function TailorPage() {
                           <FileText className="h-3.5 w-3.5 text-red-500" />
                           <span>Save as PDF</span>
                         </button>
-                        {!saved && (
-                          <button
-                            type="button"
-                            onClick={handleSave}
-                            className="flex items-center gap-1 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded-md shadow-xs cursor-pointer ring-1 ring-indigo-500/30"
-                          >
-                            <Save className="h-3.5 w-3.5" />
-                            <span>Save CV</span>
-                          </button>
-                        )}
                       </div>
                     </div>
                     <pre className="whitespace-pre-wrap font-mono text-sm text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-lg border border-slate-100 h-[750px] overflow-y-auto">
