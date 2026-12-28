@@ -52,14 +52,6 @@ interface RadarJob {
   topMatches?: string[];
 }
 
-const QUICK_ROLES = [
-  'Product Manager',
-  'Data Scientist',
-  'AI Engineer',
-  'Operations Director',
-  'Sales Director'
-] as const;
-
 export default function RadarPage() {
   const router = useRouter();
   
@@ -248,33 +240,6 @@ export default function RadarPage() {
       return;
     }
     fetchRadarJobs(roleQuery.trim(), locationQuery.trim(), remoteOnly);
-  };
-
-  const handleToggleQuickRole = (tag: string) => {
-    const isCurrentlyChecked = 
-      searchedRole.trim().toLowerCase() === tag.toLowerCase() && 
-      roleQuery.trim().toLowerCase() === tag.toLowerCase() && 
-      jobs.length > 0;
-
-    if (isCurrentlyChecked) {
-      // Uncheck it and clear opportunities
-      setRoleQuery('');
-      setSearchedRole('');
-      setJobs([]);
-      try {
-        localStorage.removeItem('ascent_radar_last_role');
-        localStorage.removeItem('ascent_radar_cached_jobs');
-        sessionStorage.removeItem('ascent_radar_cached_role');
-        sessionStorage.removeItem('ascent_radar_cached_jobs');
-      } catch {}
-    } else {
-      setRoleQuery(tag);
-      try {
-        localStorage.setItem('ascent_radar_last_role', tag);
-        sessionStorage.setItem('ascent_radar_cached_role', tag);
-      } catch {}
-      fetchRadarJobs(tag, locationQuery, remoteOnly);
-    }
   };
 
   const handleToggleSuggestedRole = (tag: string) => {
@@ -663,64 +628,7 @@ export default function RadarPage() {
           </div>
         )}
 
-        {/* Quick Roles & Remote Toggle */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 text-xs text-slate-500">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1.5 -mx-1 px-1 flex-nowrap md:flex-wrap">
-            <span className="font-semibold text-slate-700 flex items-center gap-1 flex-shrink-0">
-              <Filter className="h-3 w-3" /> Quick Roles:
-            </span>
-            {QUICK_ROLES.map((tag) => {
-              const isChecked = 
-                searchedRole.trim().toLowerCase() === tag.toLowerCase() && 
-                roleQuery.trim().toLowerCase() === tag.toLowerCase() && 
-                jobs.length > 0;
-
-              return (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => handleToggleQuickRole(tag)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer flex-shrink-0 ${
-                    isChecked 
-                      ? 'bg-indigo-50 text-indigo-700 border-indigo-300 font-bold shadow-xs ring-1 ring-indigo-200' 
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
-                  }`}
-                >
-                  <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-colors ${
-                    isChecked 
-                      ? 'bg-indigo-600 border-indigo-600 text-white' 
-                      : 'bg-white border-slate-300'
-                  }`}>
-                    {isChecked && <Check className="h-2.5 w-2.5 stroke-[3]" />}
-                  </span>
-                  <span>{tag}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <label className="flex items-center gap-2 cursor-pointer select-none flex-shrink-0 pt-0.5 sm:pt-0">
-            <input
-              type="checkbox"
-              checked={remoteOnly}
-              onChange={(e) => {
-                const nextRemote = e.target.checked;
-                setRemoteOnly(nextRemote);
-                try {
-                  localStorage.setItem('ascent_radar_last_remote', String(nextRemote));
-                  sessionStorage.setItem('ascent_radar_cached_remote', String(nextRemote));
-                } catch {}
-                if (searchedRole.trim()) {
-                  fetchRadarJobs(searchedRole, locationQuery, nextRemote);
-                }
-              }}
-              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-            />
-            <span className="text-xs font-medium text-slate-700">Remote / Flexible only</span>
-          </label>
-        </div>
-
-        {/* LinkedIn-Style Experience Level & Employment Type Filters */}
+        {/* LinkedIn-Style Experience Level, Employment Type & Remote Filters */}
         <div className="pt-2.5 border-t border-slate-100 space-y-2 text-xs text-slate-500">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center gap-x-6 gap-y-2 flex-wrap">
@@ -755,16 +663,38 @@ export default function RadarPage() {
               ))}
             </div>
 
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={clearJobFilters}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-indigo-700 cursor-pointer self-start lg:self-center flex-shrink-0"
-              >
-                <X className="h-3 w-3" />
-                <span>Clear filters</span>
-              </button>
-            )}
+            <div className="flex items-center gap-4 flex-shrink-0 self-start lg:self-center">
+              <label className="flex items-center gap-2 cursor-pointer select-none flex-shrink-0">
+                <input
+                  type="checkbox"
+                  checked={remoteOnly}
+                  onChange={(e) => {
+                    const nextRemote = e.target.checked;
+                    setRemoteOnly(nextRemote);
+                    try {
+                      localStorage.setItem('ascent_radar_last_remote', String(nextRemote));
+                      sessionStorage.setItem('ascent_radar_cached_remote', String(nextRemote));
+                    } catch {}
+                    if (searchedRole.trim()) {
+                      fetchRadarJobs(searchedRole, locationQuery, nextRemote);
+                    }
+                  }}
+                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <span className="text-xs font-medium text-slate-700">Remote / Flexible only</span>
+              </label>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearJobFilters}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-indigo-700 cursor-pointer flex-shrink-0"
+                >
+                  <X className="h-3 w-3" />
+                  <span>Clear filters</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </form>
@@ -880,35 +810,20 @@ export default function RadarPage() {
               <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
                 {searchedRole 
                   ? 'Try adjusting your target role or location keywords to broaden the radar scan.' 
-                  : 'Scan live job postings across LinkedIn, Indeed, and Google Jobs without needing a CV first. Choose a popular role below or enter your target job title.'}
+                  : 'Scan live job postings across LinkedIn, Indeed, and Google Jobs without needing a CV first. Enter your target job title above or auto-scan with your CV.'}
               </p>
             </div>
             {!searchedRole && (
-              <div className="space-y-4">
-                <div className="flex flex-wrap justify-center gap-2 max-w-lg mx-auto">
-                  {QUICK_ROLES.map((role) => (
-                    <button
-                      key={role}
-                      type="button"
-                      onClick={() => handleToggleQuickRole(role)}
-                      className="px-3.5 py-1.5 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 transition-all cursor-pointer flex items-center gap-1.5"
-                    >
-                      <Search className="h-3 w-3 text-slate-400" />
-                      <span>{role}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="pt-2 text-xs text-slate-400 flex items-center justify-center gap-2">
-                  <span>Have a CV ready?</span>
-                  <button
-                    type="button"
-                    onClick={handleScanFromCV}
-                    disabled={isExtractingRoles || loading}
-                    className="text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer"
-                  >
-                    Auto-Scan with My CV →
-                  </button>
-                </div>
+              <div className="pt-1 text-xs text-slate-400 flex items-center justify-center gap-2">
+                <span>Have a CV ready?</span>
+                <button
+                  type="button"
+                  onClick={handleScanFromCV}
+                  disabled={isExtractingRoles || loading}
+                  className="text-indigo-600 hover:text-indigo-800 font-bold underline cursor-pointer"
+                >
+                  Auto-Scan with My CV →
+                </button>
               </div>
             )}
           </div>
