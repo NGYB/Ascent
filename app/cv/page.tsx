@@ -356,6 +356,21 @@ export default function CVPage() {
                   </div>
                 </div>
 
+                {/* Foundational Strengths */}
+                {diagnosis.strengths && diagnosis.strengths.length > 0 && (
+                  <div className="p-3.5 bg-emerald-50/60 rounded-xl border border-emerald-200/80 flex items-start gap-3">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <span className="text-xs font-bold text-emerald-950">Foundational Strengths Detected:</span>
+                      <ul className="text-xs text-slate-700 list-disc pl-4 space-y-0.5">
+                        {diagnosis.strengths.map((s, i) => (
+                          <li key={i}>{s}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+
                 {/* Top 3 Issues & Doctor's Prescriptions */}
                 <div className="space-y-3 pt-2">
                   <div className="flex items-center justify-between">
@@ -403,21 +418,6 @@ export default function CVPage() {
                     ))}
                   </div>
                 </div>
-
-                {/* Foundational Strengths */}
-                {diagnosis.strengths && diagnosis.strengths.length > 0 && (
-                  <div className="p-3.5 bg-emerald-50/60 rounded-xl border border-emerald-200/80 flex items-start gap-3">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      <span className="text-xs font-bold text-emerald-950">Foundational Strengths Detected:</span>
-                      <ul className="text-xs text-slate-700 list-disc pl-4 space-y-0.5">
-                        {diagnosis.strengths.map((s, i) => (
-                          <li key={i}>{s}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                )}
 
                 {/* Workflow Bridge Banner */}
                 <div className="p-4 bg-gradient-to-r from-indigo-50 via-slate-50 to-indigo-50 rounded-xl border border-indigo-200 text-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
