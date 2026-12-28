@@ -132,6 +132,17 @@ const renderBulletPoints = (items: string[] | string | undefined, defaultMsg: st
   );
 };
 
+const getBulletItems = (items: string[] | string | undefined): string[] => {
+  if (!items) return [];
+  if (Array.isArray(items)) {
+    return items.map((item) => item.replace(/^-\s*/, '').trim()).filter(Boolean);
+  }
+  return items
+    .split(/(?:\r?\n|(?<=\w)\.-)/)
+    .map((point) => point.replace(/^-\s*/, '').replace(/^\./, '').trim())
+    .filter(Boolean);
+};
+
 // Converts standard Markdown of the Tailored CV into print-friendly HTML styling
 const convertMarkdownToHtml = (markdown: string): string => {
   let html = markdown;
@@ -200,8 +211,24 @@ export default function TailorPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<TailorResponse | null>(null);
-  const [activeTab, setActiveTab] = useState<'deflator' | 'coach' | 'resume' | 'scorecard' | 'skills'>('deflator');
+  const [expandedSections, setExpandedSections] = useState({
+    ats: false,
+    coach: false,
+    deflator: false,
+    pivot: false,
+    cv: false,
+  });
   const [showExplainer, setShowExplainer] = useState(false);
+
+  const toggleSection = (key: keyof typeof expandedSections) => {
+    setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const allExpanded = Object.values(expandedSections).every(Boolean);
+  const toggleAllSections = () => {
+    const next = !allExpanded;
+    setExpandedSections({ ats: next, coach: next, deflator: next, pivot: next, cv: next });
+  };
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const [historyList, setHistoryList] = useState<any[]>([]);
@@ -397,7 +424,6 @@ export default function TailorPage() {
             setSaved(draft.saved);
           }
           if (typeof draft.appliedState === 'boolean') setAppliedState(draft.appliedState);
-          if (draft.activeTab) setActiveTab(draft.activeTab);
           if (draft.jobTitle || draft.jobDescription || draft.result) {
             setRestoredFromDraft(true);
           }
@@ -432,7 +458,6 @@ export default function TailorPage() {
           result,
           saved,
           appliedState,
-          activeTab,
           updatedAt: new Date().toISOString()
         };
         localStorage.setItem('ascent_tailor_active_draft', JSON.stringify(draft));
@@ -442,7 +467,7 @@ export default function TailorPage() {
     } catch (e) {
       console.warn('Failed to auto-save tailor draft:', e);
     }
-  }, [isDraftLoaded, jobTitle, company, jobDescription, applyUrl, result, saved, appliedState, activeTab]);
+  }, [isDraftLoaded, jobTitle, company, jobDescription, applyUrl, result, saved, appliedState]);
 
   // Keep auto-saved History & Job Tracker record synced when user edits job metadata
   useEffect(() => {
@@ -541,7 +566,7 @@ export default function TailorPage() {
     setAppliedState(false);
     setError('');
     setFromRadar(false);
-    setActiveTab('deflator');
+    setExpandedSections({ ats: false, coach: false, deflator: false, pivot: false, cv: false });
     setRestoredFromDraft(false);
     try {
       sessionStorage.removeItem('ascent_import_job');
@@ -601,11 +626,7 @@ export default function TailorPage() {
       });
       setResult({ ...data, id: autoSavedId, applyUrl: cleanedUrl });
       setSaved(true);
-      if (data.jdDeflator) {
-        setActiveTab('deflator');
-      } else {
-        setActiveTab('coach');
-      }
+      setExpandedSections({ ats: false, coach: false, deflator: false, pivot: false, cv: false });
     } catch (err: any) {
       console.error(err);
       if (err.name === 'TypeError' && err.message === 'Failed to fetch') {
@@ -755,11 +776,7 @@ export default function TailorPage() {
       jdDeflator: item.jdDeflator,
       applyUrl: item.applyUrl
     });
-    if (item.jdDeflator) {
-      setActiveTab('deflator');
-    } else {
-      setActiveTab('coach');
-    }
+    setExpandedSections({ ats: false, coach: false, deflator: false, pivot: false, cv: false });
     setSaved(true);
     setRestoredFromDraft(false);
     try {
@@ -1068,399 +1085,506 @@ export default function TailorPage() {
                 )}
               </button>
 
-              {result && (
-                <button
-                  type="button"
-                  onClick={handleStartFresh}
-                  className="w-full py-2.5 px-4 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg text-sm font-bold transition-colors flex items-center justify-center gap-2 shadow-2xs"
-                  title="Clear all fields and start fresh"
-                >
-                  <RotateCcw className="h-4 w-4 text-slate-500" />
-                  <span>Start Fresh (Clear Form & Results)</span>
-                </button>
-              )}
             </div>
           </div>
         </div>
 
-        {/* Right Column: Results Column (3/5 columns = 60%) */}
+        {/* Right Column: Key-Points-First Report Layout (3/5 columns = 60%) */}
         <div className="lg:col-span-3 flex flex-col space-y-4">
-          {result ? (
-            <>
-              <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col min-h-[880px] overflow-hidden animate-in fade-in duration-200">
-                {/* Tab Navigation */}
-                <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setActiveTab('deflator')}
-                      className={`px-3.5 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-1.5 ${
-                        activeTab === 'deflator'
-                          ? 'bg-slate-900 text-white shadow-sm'
-                          : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Target className="h-4 w-4 text-amber-500" />
-                      <span>JD Deflator</span>
-                      {result.jdDeflator && (
-                        <span className={`ml-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
-                          result.jdDeflator.mustHavesMatchRate >= 80 
-                            ? 'bg-blue-600 text-white' 
-                            : 'bg-amber-500 text-white'
-                        }`}>
-                          {result.jdDeflator.mustHavesMatchRate}%
-                        </span>
-                      )}
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('coach')}
-                      className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
-                        activeTab === 'coach'
-                          ? 'bg-slate-900 text-white shadow-sm'
-                          : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      Coach Evaluation
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('resume')}
-                      className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
-                        activeTab === 'resume'
-                          ? 'bg-slate-900 text-white shadow-sm'
-                          : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      Tailored CV
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('scorecard')}
-                      className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
-                        activeTab === 'scorecard'
-                          ? 'bg-slate-900 text-white shadow-sm'
-                          : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      ATS Scorecard
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('skills')}
-                      className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
-                        activeTab === 'skills'
-                          ? 'bg-slate-900 text-white shadow-sm'
-                          : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      Pivot Translations
-                    </button>
+          {result ? (() => {
+            const coachStrengths = getBulletItems(result.coachFeedback?.strengths);
+            const coachGaps = getBulletItems(result.coachFeedback?.gaps);
+            const coachSuggestions = getBulletItems(result.coachFeedback?.suggestions);
+            const scoreDelta = result.atsAnalysis.afterScore - result.atsAnalysis.beforeScore;
+            const translations = result.atsAnalysis.transferableSkills || [];
+            const cvPreviewLines = result.tailoredResume.split('\n').slice(0, 6).join('\n');
+
+            return (
+              <div className="space-y-4 animate-in fade-in duration-200">
+                {/* Report Header & Single Action Bar */}
+                <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">
+                        Tailoring Report
+                      </span>
+                      <button
+                        type="button"
+                        onClick={toggleAllSections}
+                        className="text-[11px] font-semibold text-slate-300 hover:text-white underline underline-offset-2 cursor-pointer"
+                      >
+                        {allExpanded ? 'Collapse all details' : 'Expand all details'}
+                      </button>
+                    </div>
+                    <h3 className="text-lg font-extrabold tracking-tight truncate">
+                      {jobTitle || 'Target Role'}
+                      {company.trim() ? <span className="text-indigo-200 font-semibold"> · {company.trim()}</span> : null}
+                    </h3>
+                    <p className="text-xs text-slate-300">
+                      Key points first — expand any section below for full evidence and breakdowns.
+                    </p>
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2 flex-wrap flex-shrink-0">
                     <a
                       href={getApplyLink()}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-1.5 text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-md shadow-xs transition-colors"
-                      title={applyUrl ? "Open the official job application link" : "Search Google Jobs to apply for this role"}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold rounded-lg shadow-sm transition-colors"
+                      title={applyUrl ? 'Open the official job application link' : 'Search Google Jobs to apply for this role'}
                     >
-                      <ExternalLink className="h-4 w-4 text-slate-950 flex-shrink-0" />
+                      <ExternalLink className="h-3.5 w-3.5" />
                       <span>Apply ↗</span>
                     </a>
 
                     <button
-                      onClick={handleCopy}
-                      className="flex items-center justify-center gap-1.5 text-sm font-semibold bg-white text-slate-700 hover:bg-slate-50 px-3 py-1.5 rounded-md border border-slate-200 transition-colors w-36"
+                      type="button"
+                      onClick={handleMarkAsApplied}
+                      disabled={appliedState}
+                      className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg border transition-colors cursor-pointer ${
+                        appliedState
+                          ? 'bg-emerald-800/80 border-emerald-600 text-emerald-100 cursor-default'
+                          : 'bg-white/10 hover:bg-white/20 border-white/20 text-white'
+                      }`}
                     >
-                      <Copy className="h-4 w-4 flex-shrink-0" />
-                      <span>{copied ? 'Copied!' : 'Copy markdown'}</span>
+                      {appliedState ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
+                          <span>Applied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="h-3.5 w-3.5 text-indigo-300" />
+                          <span>Mark Applied</span>
+                        </>
+                      )}
                     </button>
 
                     <button
-                      onClick={handleSaveAsPdf}
-                      className="flex items-center justify-center gap-1.5 text-sm font-semibold bg-white text-slate-700 hover:bg-slate-50 px-3 py-1.5 rounded-md border border-slate-200 transition-colors"
-                    >
-                      <FileText className="h-4 w-4 flex-shrink-0 text-red-500" />
-                      <span>Save as PDF</span>
-                    </button>
-
-                    <button
+                      type="button"
                       onClick={handleStartFresh}
-                      className="flex items-center justify-center gap-1.5 text-sm font-semibold bg-white text-slate-700 hover:bg-slate-50 px-3 py-1.5 rounded-md border border-slate-200 transition-colors"
-                      title="Clear inputs and start fresh"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-200 hover:text-white bg-white/5 hover:bg-white/15 border border-white/15 rounded-lg transition-colors cursor-pointer"
+                      title="Clear inputs and start a new role"
                     >
-                      <RotateCcw className="h-4 w-4 text-slate-500" />
+                      <RotateCcw className="h-3.5 w-3.5" />
                       <span>Start fresh</span>
                     </button>
                   </div>
                 </div>
 
-              {/* Application Launchpad Banner */}
-              <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sm:p-5 border-b border-indigo-900/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-in fade-in duration-200">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950">Next Step</span>
-                    <h4 className="text-base font-bold text-white flex items-center gap-2">
-                      Ready to Apply for {jobTitle ? <span className="text-amber-300 font-extrabold">{jobTitle}</span> : 'this role'}?
-                    </h4>
-                  </div>
-                  <p className="text-xs text-slate-300">
-                    Your tailored CV and dealbreaker analysis are ready. Launch your application or track pipeline progress.
-                  </p>
-                </div>
+                {/* 1. ATS SCORE */}
+                <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div className="p-5 space-y-4">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2.5">
+                        <span className="h-6 w-6 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center flex-shrink-0">
+                          1
+                        </span>
+                        <div>
+                          <h4 className="font-extrabold text-slate-900 text-sm sm:text-base">ATS Score</h4>
+                          <p className="text-xs text-slate-500">Keyword &amp; ATS compatibility before vs. after tailoring</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 text-[11px] font-bold flex-wrap">
+                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+                          {result.atsAnalysis.matchingKeywords.length} matched
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                          {result.atsAnalysis.missingKeywords.length} missing
+                        </span>
+                      </div>
+                    </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-                  <a
-                    href={getApplyLink()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold rounded-lg shadow-sm transition-all flex-1 md:flex-initial"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    <span>{applyUrl ? 'Open Application ↗' : 'Search & Apply Online ↗'}</span>
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={handleMarkAsApplied}
-                    disabled={appliedState}
-                    className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg border transition-all flex-1 md:flex-initial ${
-                      appliedState 
-                        ? 'bg-emerald-800/80 border-emerald-600 text-emerald-100 cursor-default' 
-                        : 'bg-white/10 hover:bg-white/20 border-white/20 text-white'
-                    }`}
-                  >
-                    {appliedState ? (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
-                        <span>Marked as Applied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-3.5 w-3.5 text-indigo-300" />
-                        <span>Mark as &apos;Applied&apos;</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleStartFresh}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-800 border border-slate-700 rounded-lg transition-colors"
-                    title="Clear inputs and start fresh for a new role"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5 text-slate-400" />
-                    <span>Start Fresh</span>
-                  </button>
-
-                  <Link
-                    href="/radar"
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-800 border border-slate-700 rounded-lg transition-colors"
-                    title="Return to Smart Job Radar"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Job Radar</span>
-                  </Link>
-                </div>
-              </div>
-
-              {/* Tab Contents */}
-              <div className="flex-1 p-6 font-sans">
-                {activeTab === 'deflator' && (
-                  <div className="space-y-6 overflow-y-auto max-h-[800px] pr-2">
-                    {result.jdDeflator ? (
-                      <>
-                        {/* Recruiter Verdict Hero Banner */}
-                        <div className={`p-5 rounded-2xl border shadow-sm space-y-3 ${
-                          result.jdDeflator.mustHavesMatchRate >= 80
-                            ? 'bg-gradient-to-br from-blue-50/80 via-white to-blue-50/40 border-blue-200 text-blue-950'
-                            : result.jdDeflator.mustHavesMatchRate >= 60
-                            ? 'bg-gradient-to-br from-amber-50/80 via-white to-amber-50/40 border-amber-200 text-amber-950'
-                            : 'bg-gradient-to-br from-slate-50 via-white to-amber-50/40 border-slate-200 text-slate-900'
-                        }`}>
-                          <div className="flex items-center justify-between flex-wrap gap-2">
-                            <div className="flex items-center gap-2">
-                              <span className={`p-1.5 rounded-lg flex items-center justify-center ${
-                                result.jdDeflator.mustHavesMatchRate >= 80
-                                  ? 'bg-blue-700 text-white'
-                                  : result.jdDeflator.mustHavesMatchRate >= 60
-                                  ? 'bg-amber-600 text-white'
-                                  : 'bg-slate-700 text-white'
-                              }`}>
-                                <ShieldCheck className="h-5 w-5" />
-                              </span>
-                              <span className="text-xs font-extrabold tracking-wider uppercase">
-                                {result.jdDeflator.mustHavesMatchRate >= 80
-                                  ? 'Recruiter Verdict: Strong Fit — Recommended to Apply'
-                                  : result.jdDeflator.mustHavesMatchRate >= 60
-                                  ? 'Recruiter Verdict: Viable with Strategic Positioning'
-                                  : 'Recruiter Verdict: Significant Structural Gap'}
+                    <div className={`grid grid-cols-1 ${masterCvBaseline ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
+                      {masterCvBaseline && (
+                        <div className="flex items-center gap-3 bg-purple-50/40 p-3 rounded-xl border border-purple-200/80">
+                          <div className="h-12 w-12 shrink-0 rounded-full border-4 border-purple-500 bg-white flex flex-col items-center justify-center shadow-2xs">
+                            <span className="text-sm font-black text-purple-950">{masterCvBaseline.overallScore}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-slate-800 text-xs">Master CV</span>
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-100 text-purple-800">
+                                {masterCvBaseline.rating}
                               </span>
                             </div>
-                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                              result.jdDeflator.mustHavesMatchRate >= 80
-                                ? 'bg-blue-100 text-blue-900 border border-blue-200'
-                                : result.jdDeflator.mustHavesMatchRate >= 60
-                                ? 'bg-amber-100 text-amber-900 border border-amber-200'
-                                : 'bg-slate-200 text-slate-700'
-                            }`}>
-                              Must-Have Fit: {result.jdDeflator.mustHavesMatchRate}%
-                            </span>
+                            <p className="text-[11px] text-slate-500 truncate">Role-agnostic baseline</p>
                           </div>
+                        </div>
+                      )}
 
-                          <p className="text-sm font-medium leading-relaxed">
-                            {result.jdDeflator.verdict}
-                          </p>
+                      <div className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div className="h-12 w-12 shrink-0 rounded-full border-4 border-slate-300 bg-white flex flex-col items-center justify-center shadow-2xs">
+                          <span className="text-sm font-black text-slate-700">{result.atsAnalysis.beforeScore}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="font-bold text-slate-800 text-xs block">Before Tailoring</span>
+                          <p className="text-[11px] text-slate-500">Original role match</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 bg-blue-50/60 p-3 rounded-xl border border-blue-300">
+                        <div className="h-12 w-12 shrink-0 rounded-full border-4 border-blue-600 bg-white flex flex-col items-center justify-center shadow-2xs">
+                          <span className="text-sm font-black text-blue-950">{result.atsAnalysis.afterScore}</span>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-blue-950 text-xs">After Tailoring</span>
+                            {scoreDelta > 0 && (
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800">
+                                +{scoreDelta}%
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-blue-700 font-medium">Optimized ATS score</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleSection('ats')}
+                    className="w-full px-5 py-2.5 bg-slate-50 hover:bg-slate-100/80 border-t border-slate-200/80 flex items-center justify-between text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+                  >
+                    <span>
+                      {expandedSections.ats
+                        ? 'Hide keyword & upskilling details'
+                        : `View keyword breakdown & ${result.atsAnalysis.learningActions.length} upskilling ${result.atsAnalysis.learningActions.length === 1 ? 'action' : 'actions'}`}
+                    </span>
+                    <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${expandedSections.ats ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {expandedSections.ats && (
+                    <div className="p-5 border-t border-slate-200/80 space-y-5 animate-in fade-in duration-150">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div className="space-y-2.5">
+                          <h5 className="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                            <CheckCircle className="h-4 w-4 text-blue-700" />
+                            <span>Matching Keywords ({result.atsAnalysis.matchingKeywords.length})</span>
+                          </h5>
+                          <div className="flex flex-wrap gap-1.5">
+                            {result.atsAnalysis.matchingKeywords.map((kw, i) => (
+                              <span key={i} className="px-2.5 py-1 rounded bg-blue-50 text-blue-900 text-xs font-semibold border border-blue-200 flex items-center gap-1">
+                                <span className="text-blue-700 font-bold">✓</span>
+                                <span>{kw}</span>
+                              </span>
+                            ))}
+                          </div>
                         </div>
 
-                        {/* 2-Metric Comparison Cards */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {/* Must Haves Card */}
-                          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-1.5">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                                <ShieldAlert className="h-4 w-4 text-indigo-700 flex-shrink-0" />
-                                <span>Core Must-Haves (Dealbreakers)</span>
+                        <div className="space-y-2.5">
+                          <h5 className="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                            <AlertTriangle className="h-4 w-4 text-amber-700" />
+                            <span>Missing Keywords ({result.atsAnalysis.missingKeywords.length})</span>
+                          </h5>
+                          <div className="flex flex-wrap gap-1.5">
+                            {result.atsAnalysis.missingKeywords.map((kw, i) => (
+                              <span key={i} className="px-2.5 py-1 rounded bg-amber-50 text-amber-950 text-xs font-semibold border border-dashed border-amber-300 flex items-center gap-1">
+                                <span className="text-amber-700 font-bold">✕</span>
+                                <span>{kw}</span>
                               </span>
-                              <span className={`text-xl font-black ${
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {result.atsAnalysis.learningActions.length > 0 && (
+                        <div className="space-y-2.5 pt-4 border-t border-slate-100">
+                          <h5 className="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                            <BookOpen className="h-4 w-4 text-indigo-500" />
+                            <span>Recommended Upskilling Actions</span>
+                          </h5>
+                          <ul className="space-y-2">
+                            {result.atsAnalysis.learningActions.map((action, i) => (
+                              <li key={i} className="flex gap-2.5 items-start text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100 leading-relaxed">
+                                <span className="h-5 w-5 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] font-bold mt-0.5 flex-shrink-0">
+                                  {i + 1}
+                                </span>
+                                <span>{action}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+
+                {/* 2. COACH EVALUATION */}
+                <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div className="p-5 space-y-3.5">
+                    <div className="flex items-start justify-between gap-3 flex-wrap">
+                      <div className="flex items-center gap-2.5">
+                        <span className="h-6 w-6 rounded-full bg-indigo-600 text-white text-xs font-black flex items-center justify-center flex-shrink-0">
+                          2
+                        </span>
+                        <div>
+                          <h4 className="font-extrabold text-slate-900 text-sm sm:text-base">Coach Evaluation</h4>
+                          <p className="text-xs text-slate-500">Strategic fit, strengths, gaps, and positioning advice</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 bg-indigo-50/70 px-3 py-1.5 rounded-xl border border-indigo-200">
+                        <span className="text-lg font-black text-indigo-900 leading-none">
+                          {result.coachFeedback?.alignmentScore || 0}
+                        </span>
+                        <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider leading-tight">
+                          Coach<br />Fit Score
+                        </span>
+                      </div>
+                    </div>
+
+                    {coachStrengths.length > 0 ? (
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 flex-wrap text-[11px] font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            {coachStrengths.length} {coachStrengths.length === 1 ? 'strength' : 'strengths'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                            {coachGaps.length} {coachGaps.length === 1 ? 'gap' : 'gaps'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
+                            {coachSuggestions.length} {coachSuggestions.length === 1 ? 'suggestion' : 'suggestions'}
+                          </span>
+                        </div>
+                        <div className="p-3 bg-emerald-50/50 rounded-xl border border-emerald-200/70 flex items-start gap-2.5 text-xs text-slate-700 leading-relaxed">
+                          <CheckCircle className="h-4 w-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                          <span><strong className="text-emerald-950">Top strength:</strong> {coachStrengths[0]}</span>
+                        </div>
+                      </div>
+                    ) : result.coachFeedback?.feedbackText ? (
+                      <p className="text-xs text-slate-600 line-clamp-2 italic leading-relaxed">
+                        &ldquo;{result.coachFeedback.feedbackText}&rdquo;
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleSection('coach')}
+                    className="w-full px-5 py-2.5 bg-slate-50 hover:bg-slate-100/80 border-t border-slate-200/80 flex items-center justify-between text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+                  >
+                    <span>{expandedSections.coach ? 'Hide full coach evaluation' : 'View strengths, gaps & coaching suggestions'}</span>
+                    <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${expandedSections.coach ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {expandedSections.coach && (
+                    <div className="p-5 border-t border-slate-200/80 bg-indigo-50/20 space-y-4 animate-in fade-in duration-150">
+                      {result.coachFeedback?.strengths ? (
+                        <>
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2 text-emerald-900 font-bold text-xs uppercase tracking-wider">
+                              <CheckCircle className="h-4 w-4 text-emerald-600" />
+                              <span>Top Transferable Strengths</span>
+                            </div>
+                            <div className="bg-white p-4 rounded-xl border border-emerald-200/70 shadow-2xs leading-relaxed">
+                              {renderBulletPoints(result.coachFeedback.strengths, 'No strengths analysis available.')}
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2 text-amber-900 font-bold text-xs uppercase tracking-wider">
+                              <AlertTriangle className="h-4 w-4 text-amber-700" />
+                              <span>Key Alignment Gaps</span>
+                            </div>
+                            <div className="bg-white p-4 rounded-xl border border-amber-200/80 shadow-2xs leading-relaxed">
+                              {renderBulletPoints(result.coachFeedback.gaps, 'No gap analysis available.')}
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2 text-indigo-900 font-bold text-xs uppercase tracking-wider">
+                              <MessageSquare className="h-4 w-4 text-indigo-600" />
+                              <span>Coaching Suggestions</span>
+                            </div>
+                            <div className="bg-white p-4 rounded-xl border border-indigo-200/80 shadow-2xs leading-relaxed">
+                              {renderBulletPoints(result.coachFeedback.suggestions, 'No suggestions available.')}
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <p className="text-sm text-slate-700 bg-white p-4 rounded-xl border border-indigo-100 shadow-2xs whitespace-pre-wrap leading-relaxed italic">
+                          &ldquo;{result.coachFeedback?.feedbackText || 'No coach evaluation text available.'}&rdquo;
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </section>
+
+                {/* 3. JD DEFLATOR */}
+                <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div className="p-5 space-y-4">
+                    <div className="flex items-start justify-between gap-3 flex-wrap">
+                      <div className="flex items-center gap-2.5">
+                        <span className="h-6 w-6 rounded-full bg-amber-500 text-slate-950 text-xs font-black flex items-center justify-center flex-shrink-0">
+                          3
+                        </span>
+                        <div>
+                          <h4 className="font-extrabold text-slate-900 text-sm sm:text-base">JD Deflator</h4>
+                          <p className="text-xs text-slate-500">Separates true dealbreakers from learnable wishlists</p>
+                        </div>
+                      </div>
+
+                      {result.jdDeflator && (
+                        <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                          result.jdDeflator.mustHavesMatchRate >= 80
+                            ? 'bg-blue-50 text-blue-900 border-blue-200'
+                            : result.jdDeflator.mustHavesMatchRate >= 60
+                            ? 'bg-amber-50 text-amber-900 border-amber-200'
+                            : 'bg-slate-100 text-slate-700 border-slate-300'
+                        }`}>
+                          {result.jdDeflator.mustHavesMatchRate >= 80
+                            ? 'Strong Fit'
+                            : result.jdDeflator.mustHavesMatchRate >= 60
+                            ? 'Viable with Positioning'
+                            : 'Structural Gap'}
+                        </span>
+                      )}
+                    </div>
+
+                    {result.jdDeflator ? (
+                      <>
+                        <p className="text-xs sm:text-sm text-slate-700 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+                          {result.jdDeflator.verdict}
+                        </p>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="p-3 rounded-xl border border-slate-200 space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                                <ShieldAlert className="h-3.5 w-3.5 text-indigo-700" />
+                                <span>Must-Haves</span>
+                              </span>
+                              <span className={`text-sm font-black ${
                                 result.jdDeflator.mustHavesMatchRate >= 80 ? 'text-blue-700' : 'text-slate-800'
                               }`}>
                                 {result.jdDeflator.mustHavesMatchRate}%
                               </span>
                             </div>
-                            <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden border border-slate-200">
-                              <div 
-                                className={`h-full rounded-full transition-all duration-500 ${
-                                  result.jdDeflator.mustHavesMatchRate >= 80 ? 'bg-blue-600' : 'bg-amber-500'
-                                }`}
+                            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${result.jdDeflator.mustHavesMatchRate >= 80 ? 'bg-blue-600' : 'bg-amber-500'}`}
                                 style={{ width: `${result.jdDeflator.mustHavesMatchRate}%` }}
                               />
                             </div>
-                            <p className="text-[11px] text-slate-600 font-medium">
-                              {result.jdDeflator.mustHaves.filter(m => m.matched).length} of {result.jdDeflator.mustHaves.length} non-negotiable requirements satisfied
+                            <p className="text-[11px] text-slate-500">
+                              {result.jdDeflator.mustHaves.filter((m) => m.matched).length} of {result.jdDeflator.mustHaves.length} dealbreakers matched
                             </p>
                           </div>
 
-                          {/* Good To Haves Card */}
-                          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-1.5">
+                          <div className="p-3 rounded-xl border border-slate-200 space-y-1.5">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                                <Sparkles className="h-4 w-4 text-amber-600 flex-shrink-0" />
-                                <span>Recruiter Wishlist (Learnable)</span>
+                              <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                                <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                                <span>Wishlist (Learnable)</span>
                               </span>
-                              <span className="text-xl font-black text-slate-700">
+                              <span className="text-sm font-black text-slate-700">
                                 {result.jdDeflator.goodToHavesMatchRate}%
                               </span>
                             </div>
                             <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                              <div 
-                                className="h-full bg-amber-400 rounded-full transition-all duration-500"
+                              <div
+                                className="h-full bg-amber-400 rounded-full"
                                 style={{ width: `${result.jdDeflator.goodToHavesMatchRate}%` }}
                               />
                             </div>
-                            <p className="text-[11px] text-slate-400">
-                              {result.jdDeflator.goodToHaves.filter(g => g.matched).length} of {result.jdDeflator.goodToHaves.length} wishlist preferences matched
+                            <p className="text-[11px] text-slate-500">
+                              {result.jdDeflator.goodToHaves.filter((g) => g.matched).length} of {result.jdDeflator.goodToHaves.length} preferences matched
                             </p>
                           </div>
                         </div>
+                      </>
+                    ) : (
+                      <p className="text-xs text-slate-500 italic bg-slate-50 p-3 rounded-lg border border-slate-200">
+                        This tailored record was created before JD Deflator was added. Re-tailor to generate the dealbreaker vs. wishlist breakdown.
+                      </p>
+                    )}
+                  </div>
 
-                        {/* 4-Layer Recruiter Model Explainer */}
-                        <div className="bg-slate-50/80 border border-slate-200/90 rounded-xl overflow-hidden text-xs">
-                          <button
-                            type="button"
-                            onClick={() => setShowExplainer(!showExplainer)}
-                            className="w-full px-4 py-3 flex items-center justify-between text-left font-bold text-slate-700 hover:bg-slate-100/70 transition-colors"
-                          >
-                            <div className="flex items-center gap-2">
-                              <HelpCircle className="h-4 w-4 text-indigo-600 flex-shrink-0" />
-                              <span>How does the JD Deflator classify requirements? (The 4-Layer Recruiter Model)</span>
-                            </div>
-                            <span className="text-slate-500 text-[11px] font-semibold flex items-center gap-1">
-                              <span>{showExplainer ? 'Hide Model' : 'View 4-Layer Model'}</span>
-                              <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${showExplainer ? 'rotate-180' : ''}`} />
-                            </span>
-                          </button>
+                  {result.jdDeflator && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => toggleSection('deflator')}
+                        className="w-full px-5 py-2.5 bg-slate-50 hover:bg-slate-100/80 border-t border-slate-200/80 flex items-center justify-between text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+                      >
+                        <span>
+                          {expandedSections.deflator
+                            ? 'Hide requirements breakdown'
+                            : `View all ${result.jdDeflator.mustHaves.length + result.jdDeflator.goodToHaves.length} requirements & evidence`}
+                        </span>
+                        <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${expandedSections.deflator ? 'rotate-180' : ''}`} />
+                      </button>
 
-                          {showExplainer && (
-                            <div className="p-4 pt-0 border-t border-slate-200/60 bg-white space-y-3.5 animate-in fade-in duration-150">
-                              <p className="text-slate-500 leading-relaxed text-xs pt-3">
-                                Recruiters frequently write inflated job descriptions listing dozens of &quot;requirements&quot;. Ascent applies a 4-layer heuristic model to separate true screening dealbreakers from flexible wishlist preferences:
-                              </p>
+                      {expandedSections.deflator && (
+                        <div className="p-5 border-t border-slate-200/80 space-y-5 animate-in fade-in duration-150">
+                          <div className="bg-slate-50/80 border border-slate-200/90 rounded-xl overflow-hidden text-xs">
+                            <button
+                              type="button"
+                              onClick={() => setShowExplainer(!showExplainer)}
+                              className="w-full px-4 py-2.5 flex items-center justify-between text-left font-bold text-slate-700 hover:bg-slate-100/70 transition-colors cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2">
+                                <HelpCircle className="h-4 w-4 text-indigo-600 flex-shrink-0" />
+                                <span>How does the JD Deflator classify requirements?</span>
+                              </div>
+                              <ChevronDown className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-200 ${showExplainer ? 'rotate-180' : ''}`} />
+                            </button>
 
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {/* Layer 1 */}
-                                <div className="p-3 bg-slate-50/80 rounded-lg border border-slate-200/80 space-y-1.5">
-                                  <div className="flex items-center gap-1.5 font-bold text-slate-800 text-xs">
-                                    <span className="h-5 w-5 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px] font-black">1</span>
-                                    <span>Structural Section Cues</span>
+                            {showExplainer && (
+                              <div className="p-4 pt-3 border-t border-slate-200/60 bg-white space-y-3">
+                                <p className="text-slate-500 leading-relaxed text-xs">
+                                  Ascent applies a 4-layer heuristic model to separate true screening dealbreakers from flexible wishlist preferences:
+                                </p>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                  <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 space-y-1">
+                                    <span className="font-bold text-slate-800 text-xs block">1. Structural Section Cues</span>
+                                    <p className="text-slate-600 text-[11px] leading-relaxed">
+                                      Distinguishes <em>&quot;Minimum Qualifications&quot;</em> from <em>&quot;Preferred / Bonus Pluses&quot;</em>.
+                                    </p>
                                   </div>
-                                  <p className="text-slate-600 text-[11px] leading-relaxed">
-                                    Parses explicit structural boundaries like <em>&quot;Basic / Minimum Qualifications&quot;</em> (Must-Haves) versus <em>&quot;Preferred / Bonus Pluses&quot;</em> (Wishlist).
-                                  </p>
-                                </div>
-
-                                {/* Layer 2 */}
-                                <div className="p-3 bg-slate-50/80 rounded-lg border border-slate-200/80 space-y-1.5">
-                                  <div className="flex items-center gap-1.5 font-bold text-slate-800 text-xs">
-                                    <span className="h-5 w-5 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px] font-black">2</span>
-                                    <span>Linguistic Modality &amp; Verbs</span>
+                                  <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 space-y-1">
+                                    <span className="font-bold text-slate-800 text-xs block">2. Linguistic Modality &amp; Verbs</span>
+                                    <p className="text-slate-600 text-[11px] leading-relaxed">
+                                      <em>&quot;5+ years required&quot;</em> signals a hard filter; <em>&quot;familiarity with&quot;</em> signals flexibility.
+                                    </p>
                                   </div>
-                                  <p className="text-slate-600 text-[11px] leading-relaxed">
-                                    Evaluates urgency: <em>&quot;5+ years required&quot;</em> and <em>&quot;proven track record&quot;</em> signal hard filters; <em>&quot;familiarity with&quot;</em> or <em>&quot;working knowledge&quot;</em> are flexible.
-                                  </p>
-                                </div>
-
-                                {/* Layer 3 */}
-                                <div className="p-3 bg-slate-50/80 rounded-lg border border-slate-200/80 space-y-1.5">
-                                  <div className="flex items-center gap-1.5 font-bold text-slate-800 text-xs">
-                                    <span className="h-5 w-5 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px] font-black">3</span>
-                                    <span>Learnability Horizon</span>
+                                  <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 space-y-1">
+                                    <span className="font-bold text-slate-800 text-xs block">3. Learnability Horizon</span>
+                                    <p className="text-slate-600 text-[11px] leading-relaxed">
+                                      6+ month foundations &rarr; Must-Have; interchangeable tools &rarr; Good-to-Have.
+                                    </p>
                                   </div>
-                                  <p className="text-slate-600 text-[11px] leading-relaxed">
-                                    Core foundations (systems architecture, stakeholder alignment) take 6+ months to master &rarr; <strong>Must-Have</strong>. Interchangeable tools (Snowflake, React, Jira) ramp up in 1–2 weeks &rarr; <strong>Good-to-Have</strong>.
-                                  </p>
-                                </div>
-
-                                {/* Layer 4 */}
-                                <div className="p-3 bg-slate-50/80 rounded-lg border border-slate-200/80 space-y-1.5">
-                                  <div className="flex items-center gap-1.5 font-bold text-slate-800 text-xs">
-                                    <span className="h-5 w-5 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px] font-black">4</span>
-                                    <span>Centrality to Deliverables</span>
+                                  <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 space-y-1">
+                                    <span className="font-bold text-slate-800 text-xs block">4. Centrality to Deliverables</span>
+                                    <p className="text-slate-600 text-[11px] leading-relaxed">
+                                      Daily core deliverables outweigh auxiliary stack wishlists.
+                                    </p>
                                   </div>
-                                  <p className="text-slate-600 text-[11px] leading-relaxed">
-                                    Maps requirements directly against the daily responsibilities listed in the role. Core deliverables take precedence over auxiliary stack wishlists.
-                                  </p>
                                 </div>
                               </div>
-                            </div>
-                          )}
-                        </div>
+                            )}
+                          </div>
 
-                        {/* Requirements Breakdown: 2 Columns */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-                          {/* Column 1: Must-Haves */}
-                          <div className="space-y-3">
-                            <div className="flex items-center justify-between pb-1 border-b border-slate-200">
-                              <h4 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-indigo-100 text-indigo-900 border border-indigo-200 uppercase">
-                                  Dealbreakers
-                                </span>
-                                <span>Day-1 Non-Negotiables</span>
-                              </h4>
-                              <span className="text-xs font-bold text-slate-600">
-                                {result.jdDeflator.mustHaves.length} items
-                              </span>
-                            </div>
-
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
                             <div className="space-y-3">
-                              {result.jdDeflator.mustHaves.map((item, idx) => (
-                                <div 
-                                  key={idx} 
-                                  className={`p-3.5 rounded-xl border transition-all ${
-                                    item.matched 
-                                      ? 'bg-white border-slate-200 shadow-sm hover:border-blue-300' 
-                                      : 'bg-amber-50/50 border-amber-300 border-dashed shadow-sm'
-                                  }`}
-                                >
-                                  <div className="flex items-start justify-between gap-2">
-                                    <div className="space-y-0.5">
+                              <div className="flex items-center justify-between pb-1 border-b border-slate-200">
+                                <h5 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                                  Day-1 Must-Haves ({result.jdDeflator.mustHaves.length})
+                                </h5>
+                              </div>
+                              <div className="space-y-2.5">
+                                {result.jdDeflator.mustHaves.map((item, idx) => (
+                                  <div
+                                    key={idx}
+                                    className={`p-3 rounded-xl border ${
+                                      item.matched
+                                        ? 'bg-white border-slate-200'
+                                        : 'bg-amber-50/50 border-amber-300 border-dashed'
+                                    }`}
+                                  >
+                                    <div className="flex items-start justify-between gap-2">
                                       <div className="flex items-center gap-1.5">
                                         {item.matched ? (
                                           <CheckCircle2 className="h-4 w-4 text-blue-700 flex-shrink-0" />
@@ -1471,57 +1595,46 @@ export default function TailorPage() {
                                           {item.skill}
                                         </span>
                                       </div>
+                                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider flex-shrink-0 ${
+                                        item.matched
+                                          ? 'bg-blue-100 text-blue-900 border border-blue-300'
+                                          : 'bg-amber-100 text-amber-950 border border-amber-300 border-dashed'
+                                      }`}>
+                                        {item.matched ? '✓ Verified' : '✕ Gap'}
+                                      </span>
                                     </div>
-                                    <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider flex-shrink-0 ${
-                                      item.matched 
-                                        ? 'bg-blue-100 text-blue-900 border border-blue-300' 
-                                        : 'bg-amber-100 text-amber-950 border border-amber-300 border-dashed'
-                                    }`}>
-                                      {item.matched ? '✓ Verified' : '✕ Skill Gap'}
-                                    </span>
+                                    <div className="mt-2 pt-2 border-t border-slate-100 space-y-1 text-[11px]">
+                                      <p className="text-slate-600">
+                                        <strong className="text-slate-700">Why it matters: </strong>
+                                        {item.recruiterRationale}
+                                      </p>
+                                      <p className="text-slate-700 bg-slate-50 p-2 rounded border border-slate-200">
+                                        <strong className="text-slate-800">CV Evidence: </strong>
+                                        {item.candidateEvidence}
+                                      </p>
+                                    </div>
                                   </div>
-
-                                  <div className="mt-2.5 pt-2 border-t border-slate-100 space-y-1 text-[11px]">
-                                    <div className="text-slate-600">
-                                      <strong className="text-slate-700">Why Recruiter Cares: </strong>
-                                      <span>{item.recruiterRationale}</span>
-                                    </div>
-                                    <div className="text-slate-700 bg-slate-50 p-2 rounded border border-slate-200">
-                                      <strong className="text-slate-800">CV Evidence: </strong>
-                                      <span>{item.candidateEvidence}</span>
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Column 2: Good-To-Haves */}
-                          <div className="space-y-3">
-                            <div className="flex items-center justify-between pb-1 border-b border-slate-200">
-                              <h4 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-200 uppercase">
-                                  Wishlist
-                                </span>
-                                <span>Learnable on the Job</span>
-                              </h4>
-                              <span className="text-xs font-bold text-slate-600">
-                                {result.jdDeflator.goodToHaves.length} items
-                              </span>
+                                ))}
+                              </div>
                             </div>
 
                             <div className="space-y-3">
-                              {result.jdDeflator.goodToHaves.map((item, idx) => (
-                                <div 
-                                  key={idx} 
-                                  className={`p-3.5 rounded-xl border transition-all ${
-                                    item.matched 
-                                      ? 'bg-white border-slate-200 shadow-sm hover:border-blue-300' 
-                                      : 'bg-amber-50/30 border-amber-200/80 shadow-sm'
-                                  }`}
-                                >
-                                  <div className="flex items-start justify-between gap-2">
-                                    <div className="space-y-0.5">
+                              <div className="flex items-center justify-between pb-1 border-b border-slate-200">
+                                <h5 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                                  Wishlist / Learnable ({result.jdDeflator.goodToHaves.length})
+                                </h5>
+                              </div>
+                              <div className="space-y-2.5">
+                                {result.jdDeflator.goodToHaves.map((item, idx) => (
+                                  <div
+                                    key={idx}
+                                    className={`p-3 rounded-xl border ${
+                                      item.matched
+                                        ? 'bg-white border-slate-200'
+                                        : 'bg-amber-50/30 border-amber-200/80'
+                                    }`}
+                                  >
+                                    <div className="flex items-start justify-between gap-2">
                                       <div className="flex items-center gap-1.5">
                                         {item.matched ? (
                                           <CheckCircle2 className="h-4 w-4 text-blue-700 flex-shrink-0" />
@@ -1532,313 +1645,176 @@ export default function TailorPage() {
                                           {item.skill}
                                         </span>
                                       </div>
+                                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider flex-shrink-0 ${
+                                        item.matched
+                                          ? 'bg-blue-100 text-blue-900 border border-blue-300'
+                                          : 'bg-amber-100 text-amber-900 border border-amber-200'
+                                      }`}>
+                                        {item.matched ? '✓ Bonus' : '▲ Learnable'}
+                                      </span>
                                     </div>
-                                    <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider flex-shrink-0 ${
-                                      item.matched 
-                                        ? 'bg-blue-100 text-blue-900 border border-blue-300' 
-                                        : 'bg-amber-100 text-amber-900 border border-amber-200'
-                                    }`}>
-                                      {item.matched ? '✓ Bonus Match' : '▲ Learnable'}
-                                    </span>
+                                    <div className="mt-2 pt-2 border-t border-slate-100 space-y-1 text-[11px]">
+                                      <p className="text-slate-600">
+                                        <strong className="text-slate-700">Why flexible: </strong>
+                                        {item.recruiterRationale}
+                                      </p>
+                                      <p className="text-amber-950 bg-amber-50/70 p-2 rounded border border-amber-200">
+                                        <strong>💡 Bridge: </strong>
+                                        {item.substituteAdvice}
+                                      </p>
+                                    </div>
                                   </div>
-
-                                  <div className="mt-2.5 pt-2 border-t border-slate-100 space-y-1 text-[11px]">
-                                    <div className="text-slate-600">
-                                      <strong className="text-slate-700">Why It&apos;s Flexible: </strong>
-                                      <span>{item.recruiterRationale}</span>
-                                    </div>
-                                    <div className="text-amber-950 bg-amber-50/70 p-2 rounded border border-amber-200">
-                                      <strong className="text-amber-950">💡 Bridge / Substitute: </strong>
-                                      <span>{item.substituteAdvice}</span>
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
+                                ))}
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </>
-                    ) : (
-                      <div className="p-8 text-center bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                        <Info className="h-8 w-8 text-slate-400 mx-auto" />
-                        <h4 className="font-bold text-slate-700 text-sm">JD Deflator Data Not Available for this Record</h4>
-                        <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-                          This tailored resume was generated before the JD Deflator analysis was added. Re-tailor this job description to view the dealbreaker vs. wishlist breakdown.
-                        </p>
+                      )}
+                    </>
+                  )}
+                </section>
+
+                {/* 4. PIVOT TRANSLATOR */}
+                <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div className="p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2.5">
+                        <span className="h-6 w-6 rounded-full bg-slate-800 text-white text-xs font-black flex items-center justify-center flex-shrink-0">
+                          4
+                        </span>
+                        <div>
+                          <h4 className="font-extrabold text-slate-900 text-sm sm:text-base">Pivot Translator</h4>
+                          <p className="text-xs text-slate-500">How your experience was reframed for this role without over-claiming</p>
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                        {translations.length} {translations.length === 1 ? 'translation' : 'translations'}
+                      </span>
+                    </div>
+
+                    {translations.length > 0 && !expandedSections.pivot && (
+                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                        <div className="text-slate-600 line-clamp-2">
+                          <span className="font-bold text-slate-500 uppercase text-[10px] mr-1.5">From:</span>
+                          {translations[0].original}
+                        </div>
+                        <div className="text-slate-800 font-medium line-clamp-2">
+                          <span className="font-bold text-amber-700 uppercase text-[10px] mr-1.5">To:</span>
+                          {translations[0].tailored}
+                        </div>
                       </div>
                     )}
                   </div>
-                )}
-                {activeTab === 'resume' && (
-                  <div className="space-y-4 h-full">
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-200 flex-wrap gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-700">Tailored Resume Markdown</span>
-                        {saved ? (
-                          <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md flex items-center gap-1">
-                            <Check className="h-3 w-3 text-emerald-600" />
-                            Saved to Tracker
-                          </span>
-                        ) : (
-                          <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-md flex items-center gap-1">
-                            <AlertTriangle className="h-3 w-3 text-amber-600" />
-                            Unsaved
-                          </span>
-                        )}
+
+                  {translations.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => toggleSection('pivot')}
+                        className="w-full px-5 py-2.5 bg-slate-50 hover:bg-slate-100/80 border-t border-slate-200/80 flex items-center justify-between text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+                      >
+                        <span>
+                          {expandedSections.pivot
+                            ? 'Hide pivot translations'
+                            : `View all ${translations.length} experience translations & rationale`}
+                        </span>
+                        <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${expandedSections.pivot ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {expandedSections.pivot && (
+                        <div className="p-5 border-t border-slate-200/80 space-y-3 animate-in fade-in duration-150">
+                          {translations.map((item, i) => (
+                            <div key={i} className="p-4 rounded-xl border border-slate-200 space-y-2.5 bg-white">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Original Experience</span>
+                                  <p className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded border border-slate-100 leading-relaxed">
+                                    {item.original}
+                                  </p>
+                                </div>
+                                <div className="space-y-1">
+                                  <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">Tailored Experience</span>
+                                  <p className="text-xs text-slate-800 bg-amber-50/50 p-2.5 rounded border border-amber-100 font-semibold leading-relaxed">
+                                    {item.tailored}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 text-xs text-slate-600 leading-relaxed">
+                                <span className="font-bold text-slate-700">Rationale: </span>
+                                {item.explanation}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </section>
+
+                {/* 5. TAILORED CV */}
+                <section className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div className="p-5 space-y-3.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="h-6 w-6 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center flex-shrink-0">
+                          5
+                        </span>
+                        <div>
+                          <h4 className="font-extrabold text-slate-900 text-sm sm:text-base">Tailored CV</h4>
+                          <p className="text-xs text-slate-500">Ready-to-use markdown resume optimized for this role</p>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
+
+                      <div className="flex items-center gap-2 flex-shrink-0">
                         <button
                           type="button"
                           onClick={handleCopy}
-                          className="flex items-center gap-1 text-xs font-semibold bg-white text-slate-700 hover:bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white text-slate-700 hover:bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 transition-colors cursor-pointer"
                         >
                           <Copy className="h-3.5 w-3.5" />
-                          <span>{copied ? 'Copied' : 'Copy markdown'}</span>
+                          <span>{copied ? 'Copied!' : 'Copy markdown'}</span>
                         </button>
                         <button
                           type="button"
                           onClick={handleSaveAsPdf}
-                          className="flex items-center gap-1 text-xs font-semibold bg-white text-slate-700 hover:bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg transition-colors cursor-pointer shadow-2xs"
                         >
-                          <FileText className="h-3.5 w-3.5 text-red-500" />
+                          <FileText className="h-3.5 w-3.5 text-red-300" />
                           <span>Save as PDF</span>
                         </button>
                       </div>
                     </div>
-                    <pre className="whitespace-pre-wrap font-mono text-sm text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-lg border border-slate-100 h-[750px] overflow-y-auto">
-                      {result.tailoredResume}
-                    </pre>
-                  </div>
-                )}
 
-                {activeTab === 'coach' && (
-                  <div className="space-y-6 overflow-y-auto max-h-[800px] pr-2">
-                    {result.jdDeflator && (
-                      <div 
-                        onClick={() => setActiveTab('deflator')}
-                        className="bg-gradient-to-r from-amber-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 cursor-pointer border border-amber-200/80 rounded-xl p-3.5 flex items-center justify-between transition-all shadow-xs group"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <Target className="h-5 w-5 text-amber-600 flex-shrink-0" />
-                          <div className="text-xs">
-                            <span className="font-bold text-amber-950">JD Deflator Assessment: </span>
-                            <span className="text-amber-800">{result.jdDeflator.mustHavesMatchRate}% of core dealbreakers matched.</span>
-                          </div>
-                        </div>
-                        <span className="flex items-center gap-1 text-xs font-bold text-amber-700 group-hover:translate-x-0.5 transition-transform">
-                          <span>View Dealbreaker Radar</span>
-                          <ChevronRight className="h-4 w-4" />
-                        </span>
+                    {!expandedSections.cv && (
+                      <div className="relative rounded-xl border border-slate-100 bg-slate-50 overflow-hidden">
+                        <pre className="whitespace-pre-wrap font-mono text-xs text-slate-600 leading-relaxed p-3.5 max-h-28 overflow-hidden">
+                          {cvPreviewLines}
+                        </pre>
+                        <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-50 via-slate-50/80 to-transparent pointer-events-none" />
                       </div>
                     )}
-
-                    {/* Coach Score & Evaluation Card */}
-                    <div className="bg-indigo-50/30 border border-indigo-100 rounded-2xl p-6 space-y-6">
-                      <div className="flex flex-col sm:flex-row items-center gap-6 pb-4 border-b border-indigo-100/50">
-                        {/* Score Circle */}
-                        <div className="h-24 w-24 rounded-full border-4 border-indigo-600 bg-white flex flex-col items-center justify-center shadow-md flex-shrink-0">
-                          <span className="text-3xl font-black text-slate-800">{result.coachFeedback?.alignmentScore || 0}</span>
-                          <span className="text-[9px] text-indigo-600 font-bold uppercase tracking-widest mt-0.5">Fit Score</span>
-                        </div>
-                        <div className="space-y-1 text-center sm:text-left">
-                          <h4 className="font-bold text-slate-855 text-base">Career Coach Alignment Score</h4>
-                          <p className="text-sm text-slate-600 leading-relaxed">
-                            This score measures the overall compatibility between your background achievements and the target role description, highlighting baseline feasibility before optimization.
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Structured Feedback Sections */}
-                      {result.coachFeedback?.strengths ? (
-                        <div className="space-y-6">
-                          {/* Strengths */}
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-blue-900 font-bold text-sm">
-                              <CheckCircle className="h-4 w-4 text-blue-700" />
-                              <span>Top Transferable Strengths</span>
-                            </div>
-                            <div className="bg-white p-4.5 rounded-xl border border-slate-200/60 shadow-sm leading-relaxed">
-                              {renderBulletPoints(result.coachFeedback.strengths, 'No strengths analysis available.')}
-                            </div>
-                          </div>
-
-                          {/* Gaps */}
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-amber-900 font-bold text-sm">
-                              <AlertTriangle className="h-4 w-4 text-amber-700" />
-                              <span>Key Alignment Gaps</span>
-                            </div>
-                            <div className="bg-white p-4.5 rounded-xl border border-slate-200/60 shadow-sm leading-relaxed">
-                              {renderBulletPoints(result.coachFeedback.gaps, 'No gap analysis available.')}
-                            </div>
-                          </div>
-
-                          {/* Suggestions */}
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-indigo-800 font-bold text-sm">
-                              <MessageSquare className="h-4 w-4 text-indigo-600" />
-                              <span>Coaching Suggestions</span>
-                            </div>
-                            <div className="bg-white p-4.5 rounded-xl border border-slate-200/60 shadow-sm leading-relaxed">
-                              {renderBulletPoints(result.coachFeedback.suggestions, 'No suggestions available.')}
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="space-y-3 leading-relaxed">
-                          <div className="flex items-center gap-2 text-indigo-800 font-bold text-sm">
-                            <MessageSquare className="h-5 w-5 text-indigo-600" />
-                            <span>Strategic Coach Insights</span>
-                          </div>
-                          <p className="text-sm text-slate-755 bg-white p-5 rounded-xl border border-indigo-100/50 shadow-sm whitespace-pre-wrap leading-relaxed italic">
-                            "{result.coachFeedback?.feedbackText || 'No coach evaluation text available.'}"
-                          </p>
-                        </div>
-                      )}
-                    </div>
                   </div>
-                )}
 
-                {activeTab === 'scorecard' && (
-                  <div className="space-y-6 overflow-y-auto max-h-[800px] pr-2">
-                    {/* Score Circle Comparison */}
-                    <div className={`grid grid-cols-1 ${masterCvBaseline ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100`}>
-                      {masterCvBaseline && (
-                        <div className="flex items-center gap-3.5 bg-white p-3 rounded-lg border border-purple-200/80 shadow-sm relative overflow-hidden">
-                          <div className="h-14 w-14 shrink-0 rounded-full border-4 border-purple-500 bg-purple-50 flex flex-col items-center justify-center shadow-sm">
-                            <span className="text-base font-black text-purple-950">{masterCvBaseline.overallScore}</span>
-                            <span className="text-[7.5px] text-purple-700 font-bold uppercase tracking-wider">Baseline</span>
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <h4 className="font-bold text-slate-800 text-xs truncate">Master CV Health</h4>
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-100 text-purple-800">
-                                {masterCvBaseline.rating}
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-slate-500 font-medium line-clamp-1 mt-0.5">Role-agnostic ATS health</p>
-                          </div>
-                        </div>
-                      )}
+                  <button
+                    type="button"
+                    onClick={() => toggleSection('cv')}
+                    className="w-full px-5 py-2.5 bg-slate-50 hover:bg-slate-100/80 border-t border-slate-200/80 flex items-center justify-between text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+                  >
+                    <span>{expandedSections.cv ? 'Collapse full tailored CV' : 'Expand full tailored CV'}</span>
+                    <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${expandedSections.cv ? 'rotate-180' : ''}`} />
+                  </button>
 
-                      <div className="flex items-center gap-3.5 bg-white p-3 rounded-lg border border-slate-200 shadow-sm">
-                        <div className="h-14 w-14 shrink-0 rounded-full border-4 border-slate-300 bg-slate-50 flex flex-col items-center justify-center shadow-sm">
-                          <span className="text-base font-black text-slate-700">{result.atsAnalysis.beforeScore}</span>
-                          <span className="text-[7.5px] text-slate-600 font-bold uppercase tracking-wider">Before</span>
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="font-bold text-slate-800 text-xs">Original Role Fit</h4>
-                          <p className="text-[11px] text-slate-500 font-medium mt-0.5">Untailored match score</p>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-center gap-3.5 bg-white p-3 rounded-lg border border-blue-300 shadow-sm relative overflow-hidden">
-                        <div className="h-14 w-14 shrink-0 rounded-full border-4 border-blue-600 bg-blue-50 flex flex-col items-center justify-center shadow-sm">
-                          <span className="text-base font-black text-blue-950">{result.atsAnalysis.afterScore}</span>
-                          <span className="text-[7.5px] text-blue-700 font-bold uppercase tracking-wider">After</span>
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <h4 className="font-bold text-blue-950 text-xs">Optimized Fit</h4>
-                            {result.atsAnalysis.afterScore > result.atsAnalysis.beforeScore && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800">
-                                +{result.atsAnalysis.afterScore - result.atsAnalysis.beforeScore}%
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[11px] text-blue-700 font-medium mt-0.5">Tailored match score</p>
-                        </div>
-                      </div>
+                  {expandedSections.cv && (
+                    <div className="p-5 border-t border-slate-200/80 animate-in fade-in duration-150">
+                      <pre className="whitespace-pre-wrap font-mono text-xs sm:text-sm text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200/80 max-h-[700px] overflow-y-auto">
+                        {result.tailoredResume}
+                      </pre>
                     </div>
-
-                    {/* Keywords lists */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-3">
-                        <h5 className="font-bold text-sm uppercase tracking-wider text-slate-700 flex items-center gap-2">
-                          <CheckCircle className="h-5 w-5 text-blue-700" />
-                          <span>Matching Keywords ({result.atsAnalysis.matchingKeywords.length})</span>
-                        </h5>
-                        <div className="flex flex-wrap gap-1.5">
-                          {result.atsAnalysis.matchingKeywords.map((kw, i) => (
-                            <span key={i} className="px-2.5 py-1 rounded bg-blue-50 text-blue-900 text-sm font-semibold border border-blue-200 flex items-center gap-1.5">
-                              <span className="text-blue-700 font-bold">✓</span>
-                              <span>{kw}</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="space-y-3">
-                        <h5 className="font-bold text-sm uppercase tracking-wider text-slate-700 flex items-center gap-2">
-                          <AlertTriangle className="h-5 w-5 text-amber-700" />
-                          <span>Missing Keywords ({result.atsAnalysis.missingKeywords.length})</span>
-                        </h5>
-                        <div className="flex flex-wrap gap-1.5">
-                          {result.atsAnalysis.missingKeywords.map((kw, i) => (
-                            <span key={i} className="px-2.5 py-1 rounded bg-amber-50 text-amber-950 text-sm font-semibold border border-dashed border-amber-300 flex items-center gap-1.5">
-                              <span className="text-amber-700 font-bold">✕</span>
-                              <span>{kw}</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Upskilling Actions */}
-                    <div className="space-y-3 pt-4 border-t border-slate-100">
-                      <h5 className="font-bold text-sm uppercase tracking-wider text-slate-700 flex items-center gap-2">
-                        <BookOpen className="h-5 w-5 text-indigo-500" />
-                        <span>Recommended Upskilling Actions</span>
-                      </h5>
-                      <ul className="space-y-2">
-                        {result.atsAnalysis.learningActions.map((action, i) => (
-                          <li key={i} className="flex gap-2.5 items-start text-sm text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100 leading-relaxed">
-                            <span className="h-5 w-5 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold mt-0.5 flex-shrink-0">
-                              {i + 1}
-                            </span>
-                            <span>{action}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                )}
-
-                {activeTab === 'skills' && (
-                  <div className="space-y-4 overflow-y-auto max-h-[800px] pr-2">
-                    <p className="text-sm text-slate-500 italic mb-2 leading-relaxed">
-                      Below are the strategic translations applied during tailoring. Jargon and original phrasing have been mapped to target competencies to show maximum alignment.
-                    </p>
-                    <div className="space-y-4">
-                      {result.atsAnalysis.transferableSkills.map((item, i) => (
-                        <div key={i} className="p-4 rounded-xl border border-slate-200 space-y-3 bg-white hover:border-slate-300 transition-colors">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-1">
-                              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Original Experience</span>
-                              <p className="text-sm text-slate-600 bg-slate-50 p-2.5 rounded border border-slate-100 leading-relaxed">
-                                {item.original}
-                              </p>
-                            </div>
-                            <div className="space-y-1">
-                              <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">Tailored Experience</span>
-                              <p className="text-sm text-slate-800 bg-amber-50/50 p-2.5 rounded border border-amber-100 font-semibold leading-relaxed">
-                                {item.tailored}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 text-sm text-slate-500 leading-relaxed">
-                            <span className="font-bold text-slate-700">Rationale: </span>
-                            {item.explanation}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                  )}
+                </section>
               </div>
-            </div>
-            </>
-          ) : (
+            );
+          })() : (
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col items-center justify-center h-[880px] text-slate-400 p-8 gap-3 animate-in fade-in duration-200">
               <Sparkles className="h-16 w-16 stroke-[1.5] animate-pulse text-slate-300" />
               <h4 className="font-bold text-slate-800 text-base">Awaiting Target Parameters</h4>

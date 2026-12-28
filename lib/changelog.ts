@@ -26,12 +26,41 @@ export const STORAGE_KEY_LAST_VIEWED_CHANGELOG = 'ascent_last_viewed_changelog_v
 
 export const CHANGELOG_RELEASES: Release[] = [
   {
+    version: '0.2.11',
+    stage: 'BETA',
+    releaseDate: 'Dec 28, 2026',
+    title: 'Report-Style Layout on Tailoring & ATS Scorecard',
+    summary: 'Redesigned Tailoring & ATS results from 5 dense tabs and duplicate buttons into a calm, scannable 5-section report — key points first, details expandable — starting with the ATS Score and ending with the Tailored CV.',
+    isLatest: true,
+    items: [
+      {
+        id: 'tailor-report-layout',
+        title: 'Key-Points-First Report Layout with Expandable Details',
+        description: 'Replaced the cluttered 5-tab interface with a structured vertical report in a clear reading order: (1) ATS Score, (2) Coach Evaluation, (3) JD Deflator, (4) Pivot Translator, and (5) Tailored CV. Each section leads with scores and takeaways up front, with full breakdowns expandable on demand plus an Expand all / Collapse all toggle.',
+        source: 'feedback',
+        category: 'improvement',
+        feedbackQuote: 'This page has a lot of text and buttons, and I felt a little lost. A report layout could help: key points first, details expandable. I’d also put the ATS score first (people like to see a score first), then coach evaluation, then Job Deflator and Pivot Translator, with the tailored CV at the end.',
+        userCredit: 'User Feedback',
+        tags: ['Tailoring & ATS', 'UX', 'Layout']
+      },
+      {
+        id: 'tailor-decluttered-actions',
+        title: 'Consolidated Duplicate Action Buttons',
+        description: 'Removed duplicate Apply, Copy markdown, Save as PDF, and Start fresh buttons across the header, launchpad banner, and form footer. Apply, Mark Applied, and Start fresh live in the report header, while Copy markdown and Save as PDF sit right with the Tailored CV.',
+        source: 'feedback',
+        category: 'improvement',
+        feedbackQuote: 'This page has a lot of text and buttons, and I felt a little lost.',
+        userCredit: 'User Feedback',
+        tags: ['Tailoring & ATS', 'UI', 'Polish']
+      }
+    ]
+  },
+  {
     version: '0.2.10',
     stage: 'BETA',
     releaseDate: 'Dec 28, 2026',
     title: 'Auto-Save on Tailoring & ATS Scorecard',
     summary: 'Eliminated the risk of losing work when bouncing between Smart Job Radar and Tailoring: every tailored CV now auto-saves immediately to History and the Job Tracker, replacing the redundant manual Save buttons with a calm Auto-saved indicator.',
-    isLatest: true,
     items: [
       {
         id: 'tailor-auto-save-history-tracker',
