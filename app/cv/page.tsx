@@ -224,8 +224,8 @@ export default function CVPage() {
         <p className="text-slate-500 text-base">
           Upload your core CV once to receive an instant clinical ATS diagnosis, overall verdict, and top 3 prescriptions before targeting specific roles.
         </p>
-        <div className="p-3.5 bg-indigo-50/40 rounded-lg border border-indigo-100 text-xs text-indigo-700 flex items-start gap-2.5 max-w-2xl">
-          <AlertCircle className="h-4 w-4 text-indigo-500 flex-shrink-0 mt-0.5" />
+        <div className="p-3.5 bg-indigo-50/40 rounded-lg border border-indigo-100 text-xs text-indigo-700 flex items-start sm:items-center gap-2.5 w-fit max-w-full">
+          <AlertCircle className="h-4 w-4 text-indigo-500 flex-shrink-0 mt-0.5 sm:mt-0" />
           <span><strong>Privacy First:</strong> Your uploaded CV, text, and diagnosis are saved strictly in your browser&apos;s local storage and never stored on our servers.</span>
         </div>
       </div>
