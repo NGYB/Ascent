@@ -26,12 +26,49 @@ export const STORAGE_KEY_LAST_VIEWED_CHANGELOG = 'ascent_last_viewed_changelog_v
 
 export const CHANGELOG_RELEASES: Release[] = [
   {
+    version: '0.2.8',
+    stage: 'BETA',
+    releaseDate: 'Dec 28, 2026',
+    title: 'Encouraging CV Feedback Order & Cleaner Workspace UI',
+    summary: 'Based on user feedback, CV diagnosis now leads with your strengths before highlighting gaps, the Privacy First notice sits cleanly on a single line on desktop, and Smart Job Radar has been decluttered by removing preset Quick Roles.',
+    isLatest: true,
+    items: [
+      {
+        id: 'cv-strengths-before-gaps',
+        title: 'Foundational Strengths Shown Before Gaps in CV Feedback',
+        description: 'Reordered the Clinical CV Diagnosis layout on CV Workspace so "Foundational Strengths Detected" appears right above "Top 3 Critical Issues & Prescriptions" — starting feedback on what you are already doing well before walking through improvements.',
+        source: 'feedback',
+        category: 'improvement',
+        feedbackQuote: 'In the CV feedback, maybe show what’s done well first, then the gaps. It feels more encouraging.',
+        userCredit: 'User Feedback',
+        tags: ['CV Workspace', 'UX', 'Feedback']
+      },
+      {
+        id: 'cv-privacy-banner-single-line',
+        title: 'Single-Line Privacy First Banner on Desktop',
+        description: 'Adjusted the width and vertical alignment of the Privacy First notice in CV Workspace so it displays cleanly on one line on desktop screens while still wrapping gracefully on narrow viewports.',
+        source: 'feedback',
+        category: 'improvement',
+        feedbackQuote: '“Privacy First” would look neater on one line.',
+        userCredit: 'User Feedback',
+        tags: ['CV Workspace', 'UI', 'Polish']
+      },
+      {
+        id: 'radar-remove-quick-roles',
+        title: 'Decluttered Smart Job Radar by Removing Quick Roles',
+        description: 'Removed the preset Quick Roles chips from the search bar and empty state on Smart Job Radar, keeping the focus on your target role search and Auto-Scan with My CV. Moved the Remote / Flexible only toggle neatly into the filters row.',
+        source: 'roadmap',
+        category: 'improvement',
+        tags: ['Smart Job Radar', 'UX']
+      }
+    ]
+  },
+  {
     version: '0.2.7',
     stage: 'BETA',
     releaseDate: 'Dec 3, 2026',
     title: 'Experience Level & Employment Type Filters on Smart Job Radar',
     summary: 'Inspired directly by user feedback requesting LinkedIn-style filtering to exclude internships and contract roles, Smart Job Radar now supports multi-select Experience Level and Employment Type filters with accurate role classification.',
-    isLatest: true,
     items: [
       {
         id: 'radar-experience-employment-filters',
