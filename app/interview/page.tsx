@@ -121,7 +121,17 @@ export default function InterviewPage() {
       const list: TailoredResumeItem[] = JSON.parse(localStorage.getItem('ascent_tailored_resumes') || '[]');
       setTailoredList(list);
       if (list.length > 0) {
-        setSelectedResumeId(prev => prev || list[0].id);
+        let preselectId = '';
+        try {
+          const requestedId = sessionStorage.getItem('ascent_interview_preselect_resume');
+          if (requestedId) {
+            sessionStorage.removeItem('ascent_interview_preselect_resume');
+            if (list.some(r => r.id === requestedId)) {
+              preselectId = requestedId;
+            }
+          }
+        } catch {}
+        setSelectedResumeId(prev => preselectId || prev || list[0].id);
       } else {
         setSelectedResumeId('');
       }

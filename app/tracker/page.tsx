@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import SankeyChart from '@/components/SankeyChart';
+import StageSupportPopup, { type StagePopupState, type KeyStagePopupType } from '@/components/StageSupportPopup';
 import { 
   Kanban, 
   Plus, 
@@ -84,6 +85,7 @@ export default function TrackerPage() {
   const [newStatus, setNewStatus] = useState<Application['status']>('DRAFT');
   const [newRejectedStage, setNewRejectedStage] = useState<'APPLIED' | 'INTERVIEWING' | 'OFFER'>('APPLIED');
   const [selectedResume, setSelectedResume] = useState('');
+  const [stagePopup, setStagePopup] = useState<StagePopupState | null>(null);
 
   const loadTrackerData = () => {
     try {
@@ -149,6 +151,22 @@ export default function TrackerPage() {
     localStorage.setItem('ascent_applications', JSON.stringify(newApps));
   };
 
+  const maybeTriggerStagePopup = (
+    app: Pick<Application, 'jobTitle' | 'company' | 'tailoredResumeId'>,
+    nextStatus: Application['status'],
+    rejectedFromStage?: 'APPLIED' | 'INTERVIEWING' | 'OFFER'
+  ) => {
+    if (nextStatus === 'INTERVIEWING' || nextStatus === 'REJECTED' || nextStatus === 'OFFER') {
+      setStagePopup({
+        stage: nextStatus as KeyStagePopupType,
+        jobTitle: app.jobTitle,
+        company: app.company,
+        rejectedFromStage,
+        tailoredResumeId: app.tailoredResumeId
+      });
+    }
+  };
+
   const handleAddApp = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
@@ -167,6 +185,7 @@ export default function TrackerPage() {
 
     const updated = [...apps, newApp];
     saveApps(updated);
+    maybeTriggerStagePopup(newApp, newStatus, newApp.rejectedFromStage);
     
     // Reset form
     setNewTitle('');
@@ -176,6 +195,31 @@ export default function TrackerPage() {
     setNewRejectedStage('APPLIED');
     setSelectedResume('');
     setShowAddModal(false);
+  };
+
+  const handleChangeStatus = (id: string, newStatus: Application['status'], explicitRejectionStage?: 'APPLIED' | 'INTERVIEWING' | 'OFFER') => {
+    const existing = apps.find(a => a.id === id);
+    if (!existing) return;
+
+    let computedRejStage = explicitRejectionStage || existing.rejectedFromStage;
+    if (newStatus === 'REJECTED' && !computedRejStage) {
+      computedRejStage = (existing.status === 'INTERVIEWING' || existing.status === 'OFFER') ? 'INTERVIEWING' : 'APPLIED';
+    }
+
+    const updated = apps.map(a => {
+      if (a.id !== id) return a;
+      return {
+        ...a,
+        status: newStatus,
+        rejectedFromStage: newStatus === 'REJECTED' ? computedRejStage : undefined,
+        updatedAt: new Date().toISOString()
+      };
+    });
+    saveApps(updated);
+
+    if (existing.status !== newStatus) {
+      maybeTriggerStagePopup(existing, newStatus, computedRejStage);
+    }
   };
 
   const handleMove = (id: string, direction: 'left' | 'right') => {
@@ -192,39 +236,8 @@ export default function TrackerPage() {
     }
 
     if (nextIndex !== statusIndex) {
-      const nextStatus = COLUMNS[nextIndex].id;
-      const updated = apps.map(a => {
-        if (a.id !== id) return a;
-        let rejStage = a.rejectedFromStage;
-        if (nextStatus === 'REJECTED' && !rejStage) {
-          rejStage = (a.status === 'INTERVIEWING' || a.status === 'OFFER') ? 'INTERVIEWING' : 'APPLIED';
-        }
-        return {
-          ...a,
-          status: nextStatus,
-          rejectedFromStage: nextStatus === 'REJECTED' ? rejStage : undefined,
-          updatedAt: new Date().toISOString()
-        };
-      });
-      saveApps(updated);
+      handleChangeStatus(id, COLUMNS[nextIndex].id);
     }
-  };
-
-  const handleChangeStatus = (id: string, newStatus: Application['status'], explicitRejectionStage?: 'APPLIED' | 'INTERVIEWING' | 'OFFER') => {
-    const updated = apps.map(a => {
-      if (a.id !== id) return a;
-      let rejStage = explicitRejectionStage || a.rejectedFromStage;
-      if (newStatus === 'REJECTED' && !rejStage) {
-        rejStage = (a.status === 'INTERVIEWING' || a.status === 'OFFER') ? 'INTERVIEWING' : 'APPLIED';
-      }
-      return {
-        ...a,
-        status: newStatus,
-        rejectedFromStage: newStatus === 'REJECTED' ? rejStage : undefined,
-        updatedAt: new Date().toISOString()
-      };
-    });
-    saveApps(updated);
   };
 
   const handleSetRejectedStage = (id: string, stage: 'APPLIED' | 'INTERVIEWING' | 'OFFER') => {
@@ -557,6 +570,9 @@ export default function TrackerPage() {
           </div>
         </div>
       )}
+
+      {/* Stage Encouragement / Celebration Pop-up */}
+      <StageSupportPopup popup={stagePopup} onClose={() => setStagePopup(null)} />
     </div>
   );
 }

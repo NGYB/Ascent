@@ -26,12 +26,41 @@ export const STORAGE_KEY_LAST_VIEWED_CHANGELOG = 'ascent_last_viewed_changelog_v
 
 export const CHANGELOG_RELEASES: Release[] = [
   {
+    version: '0.2.12',
+    stage: 'BETA',
+    releaseDate: 'Dec 30, 2026',
+    title: 'Stage Encouragement & Offer Celebration Pop-ups on Job Tracker',
+    summary: 'Job hunting can be emotionally draining, so moving an application to Interviewing, Rejected, or Offer now displays a supportive pop-up — with tailored encouragement, a one-click link to Interview Prep (pre-selecting that role), and a confetti celebration for offers.',
+    isLatest: true,
+    items: [
+      {
+        id: 'tracker-stage-support-popup',
+        title: 'Encouraging Pop-ups for Interviewing & Rejection Stages',
+        description: 'Added a dismissible bottom-right pop-up whenever you move or add an application in the Interviewing or Rejected stage on Job Tracker. Copy adapts to whether you reached the interview stage, and includes a direct link to Interview Prep that automatically pre-selects the linked tailored CV.',
+        source: 'feedback',
+        category: 'feature',
+        feedbackQuote: 'Job hunting can be tough, especially after a rejection. A small pop-up at key stages could help: some encouragement and a link to interview practice when interviewing or rejected, and a little celebration for an offer.',
+        userCredit: 'User Feedback',
+        tags: ['Job Tracker', 'Interview Prep', 'UX']
+      },
+      {
+        id: 'tracker-offer-celebration',
+        title: 'Offer Received Celebration Pop-up',
+        description: 'Moving an application to Offer triggers a celebratory card with confetti animation to recognize your milestone.',
+        source: 'feedback',
+        category: 'feature',
+        feedbackQuote: 'and a little celebration for an offer.',
+        userCredit: 'User Feedback',
+        tags: ['Job Tracker', 'Delight', 'UX']
+      }
+    ]
+  },
+  {
     version: '0.2.11',
     stage: 'BETA',
     releaseDate: 'Dec 28, 2026',
     title: 'Report-Style Layout on Tailoring & ATS Scorecard',
     summary: 'Redesigned Tailoring & ATS results from 5 dense tabs and duplicate buttons into a calm, scannable 5-section report — key points first, details expandable — starting with the ATS Score and ending with the Tailored CV.',
-    isLatest: true,
     items: [
       {
         id: 'tailor-report-layout',
