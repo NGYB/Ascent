@@ -118,4 +118,34 @@ body {
   outline-offset: 1px !important;
 }
 
+/* Testimonials horizontal marquee (left to right) */
+@keyframes ascent-marquee-ltr {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.ascent-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: ascent-marquee-ltr 32s linear infinite;
+}
+
+.ascent-marquee:hover .ascent-marquee-track,
+.ascent-marquee:focus-within .ascent-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ascent-marquee {
+    overflow-x: auto;
+  }
+  .ascent-marquee-track {
+    animation: none;
+  }
+}
+
 

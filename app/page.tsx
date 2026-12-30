@@ -89,6 +89,64 @@ export default function Home() {
         </div>
       </div>
 
+      {/* Testimonials Marquee */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-4 px-1 flex-wrap">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+            What Job Seekers Say
+          </h3>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('ascent-open-feedback'))}
+            className="text-xs font-bold text-indigo-600 hover:text-indigo-900 underline cursor-pointer whitespace-nowrap"
+          >
+            Share your feedback →
+          </button>
+        </div>
+
+        <div className="ascent-marquee relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+          <div className="ascent-marquee-track">
+            {[0, 1].map((dupIndex) => (
+              <div
+                key={dupIndex}
+                className="flex items-stretch gap-4 pr-4"
+                aria-hidden={dupIndex === 1 ? 'true' : undefined}
+              >
+                {TESTIMONIALS.map((item) => (
+                  <div
+                    key={`${dupIndex}-${item.id}`}
+                    className="w-[320px] sm:w-[400px] shrink-0 bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-2.5">
+                      <Quote className="h-4 w-4 text-indigo-500 flex-shrink-0" aria-hidden="true" />
+                      <blockquote className="text-sm text-slate-700 leading-relaxed">
+                        &ldquo;{item.quote}&rdquo;
+                      </blockquote>
+                    </div>
+                    <div className="flex items-center gap-2.5 pt-1">
+                      <div
+                        className={`h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 border ${
+                          item.featured
+                            ? 'bg-indigo-50 border-indigo-200 text-indigo-600'
+                            : 'bg-slate-100 border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {item.initials ? (
+                          <span className="text-xs font-bold">{item.initials}</span>
+                        ) : (
+                          <User className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </div>
+                      <span className="text-sm font-bold text-slate-800">{item.author}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* Privacy Alert Info Box */}
       <div className="bg-indigo-50/40 border border-indigo-100 p-4 rounded-xl flex items-start justify-between gap-3.5 text-sm text-indigo-700 max-w-3xl flex-wrap sm:flex-nowrap">
         <div className="flex items-start gap-3.5">
@@ -255,70 +313,6 @@ export default function Home() {
               <span>View Pipeline</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Testimonials */}
-      <div className="space-y-4 pt-2 pb-4">
-        <div className="flex items-center justify-between gap-4 px-1 flex-wrap">
-          <h3 className="text-lg font-bold text-slate-800">What Job Seekers Say</h3>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('ascent-open-feedback'))}
-            className="text-xs font-bold text-indigo-600 hover:text-indigo-900 underline cursor-pointer whitespace-nowrap"
-          >
-            Share your feedback →
-          </button>
-        </div>
-
-        <div className="space-y-4">
-          {TESTIMONIALS.filter((item) => item.featured).map((item) => (
-            <div
-              key={item.id}
-              className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col gap-4"
-            >
-              <Quote className="h-5 w-5 text-indigo-500 flex-shrink-0" aria-hidden="true" />
-              <blockquote className="text-base text-slate-700 leading-relaxed">
-                &ldquo;{item.quote}&rdquo;
-              </blockquote>
-              <div className="flex items-center gap-3 pt-1">
-                <div className="h-9 w-9 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 flex-shrink-0">
-                  {item.initials ? (
-                    <span className="text-xs font-bold">{item.initials}</span>
-                  ) : (
-                    <User className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </div>
-                <span className="text-sm font-bold text-slate-800">{item.author}</span>
-              </div>
-            </div>
-          ))}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {TESTIMONIALS.filter((item) => !item.featured).map((item) => (
-              <div
-                key={item.id}
-                className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-3">
-                  <Quote className="h-4 w-4 text-indigo-500 flex-shrink-0" aria-hidden="true" />
-                  <blockquote className="text-sm text-slate-700 leading-relaxed">
-                    &ldquo;{item.quote}&rdquo;
-                  </blockquote>
-                </div>
-                <div className="flex items-center gap-3 pt-1">
-                  <div className="h-8 w-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 flex-shrink-0">
-                    {item.initials ? (
-                      <span className="text-xs font-bold">{item.initials}</span>
-                    ) : (
-                      <User className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </div>
-                  <span className="text-sm font-bold text-slate-800">{item.author}</span>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       </div>
