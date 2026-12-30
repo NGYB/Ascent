@@ -115,15 +115,20 @@ export default function Home() {
                 {TESTIMONIALS.map((item) => (
                   <div
                     key={`${dupIndex}-${item.id}`}
-                    className="w-[320px] sm:w-[400px] shrink-0 bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-3"
+                    className="w-[320px] sm:w-[400px] shrink-0 flex flex-col justify-between gap-3 pb-1"
                   >
-                    <div className="space-y-2.5">
+                    <div className="relative flex-1 bg-white px-5 py-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col gap-2">
                       <Quote className="h-4 w-4 text-indigo-500 flex-shrink-0" aria-hidden="true" />
                       <blockquote className="text-sm text-slate-700 leading-relaxed">
                         &ldquo;{item.quote}&rdquo;
                       </blockquote>
+                      {/* Speech bubble tail */}
+                      <span
+                        className="absolute -bottom-[7px] left-6 h-3 w-3 rotate-45 bg-white border-r border-b border-slate-200"
+                        aria-hidden="true"
+                      />
                     </div>
-                    <div className="flex items-center gap-2.5 pt-1">
+                    <div className="flex items-center gap-2.5 pl-3 pt-1">
                       <div
                         className={`h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 border ${
                           item.featured
